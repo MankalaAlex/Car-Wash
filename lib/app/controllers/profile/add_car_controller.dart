@@ -3,11 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:car_wash_customer_app/app/helpers/flutter_toast.dart';
 import 'package:car_wash_customer_app/app/custome_widgets/wheel_loader.dart';
-import 'package:car_wash_customer_app/app/helpers/secure_store.dart';
 import 'package:car_wash_customer_app/app/repositories/auth/book_service/book_slot_repository.dart';
 import 'package:car_wash_customer_app/app/helpers/shared_preferences.dart';
-import 'package:car_wash_customer_app/app/routes/app_routes.dart';
 import 'package:car_wash_customer_app/app/services/api_service.dart';
+import 'package:car_wash_customer_app/app/services/session_service.dart';
 
 class AddCarController extends GetxController {
   final BookSlotRepository repository = BookSlotRepository();
@@ -18,6 +17,11 @@ class AddCarController extends GetxController {
   String customerId = "";
   var isLoading = false.obs;
 
+  /// Set when the screen is opened from the 3-dot menu's Edit action.
+  Map<String, dynamic>? editingVehicle;
+
+  bool get isEditing => editingVehicle != null;
+
   /// How long the wheel loader is kept visible at least, so a very fast save
   /// does not make the screen flash.
   static const Duration _minimumLoaderTime = Duration(seconds: 1);
@@ -25,12 +29,24 @@ class AddCarController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+
+    final args = Get.arguments;
+    if (args is Map && args["isEditing"] == true && args["vehicle"] is Map) {
+      editingVehicle = Map<String, dynamic>.from(args["vehicle"] as Map);
+      vehicleNumberController.text =
+          (editingVehicle!["vehicle_number"] ??
+                  editingVehicle!["vehicleNumber"] ??
+                  "")
+              .toString();
+      makeController.text = (editingVehicle!["make"] ?? "").toString();
+    }
+
     loadCustomerId();
   }
 
   Future<void> loadCustomerId() async {
-    customerId = await SharedPrefsHelper.getString("customerUuid") ?? "";
-    print("LOADED customerUuid = $customerId");
+    customerId = await SharedPrefsHelper.getString("customerUuid");
+    debugPrint("LOADED customerUuid = $customerId");
 
     if (customerId.isEmpty) {
       errorToast("customer_uuid_not_found".tr);
@@ -74,11 +90,13 @@ class AddCarController extends GetxController {
         );
 
         final vehicles = _vehicleList(existing.data);
+        final editingId = editingVehicle?["id"]?.toString();
 
         final alreadyExists = vehicles.any(
           (v) =>
+              (editingId == null || v["id"]?.toString() != editingId) &&
               v["vehicle_number"].toString().toLowerCase().trim() ==
-              vehicleNumberController.text.toLowerCase().trim(),
+                  vehicleNumberController.text.toLowerCase().trim(),
         );
 
         if (alreadyExists) {
@@ -86,7 +104,7 @@ class AddCarController extends GetxController {
           return;
         }
       } catch (e) {
-        print("❌ Duplicate check error: $e");
+        debugPrint("❌ Duplicate check error: $e");
       }
 
       final body = {
@@ -95,18 +113,25 @@ class AddCarController extends GetxController {
         "make": makeController.text.trim(),
       };
 
-      print("📤 ADD VEHICLE BODY → $body");
+      debugPrint("📤 ADD VEHICLE BODY → $body");
 
-      final response = await repository.postAddVehicle(body);
-      print("📥 RESPONSE → ${response.data}");
+      final response = isEditing
+          ? await repository.updateVehicle(editingVehicle!["id"], body)
+          : await repository.postAddVehicle(body);
+      debugPrint("📥 RESPONSE → ${response.data}");
 
       if (response.data["success"] == true) {
         saved = true;
       } else {
-        errorToast(response.data["error"] ?? "unable_to_add_vehicle".tr);
+        errorToast(
+          response.data["error"] ??
+              (isEditing
+                  ? "unable_to_update_vehicle".tr
+                  : "unable_to_add_vehicle".tr),
+        );
       }
     } on DioException catch (e) {
-      print("Add vehicle error: $e");
+      debugPrint("Add vehicle error: $e");
       errorToast(_errorMessage(e));
 
       // The backend could not find the account behind this token: the session
@@ -114,7 +139,7 @@ class AddCarController extends GetxController {
       // Keeping the user here only produces the same 401 forever.
       if (e.response?.statusCode == 401) needsReLogin = true;
     } catch (e) {
-      print("Add vehicle error: $e");
+      debugPrint("Add vehicle error: $e");
       errorToast("something_went_wrong".tr);
     } finally {
       // Never dismiss the loader before the minimum time has elapsed.
@@ -133,7 +158,11 @@ class AddCarController extends GetxController {
     // Failed / duplicate - keep the customer on this screen.
     if (!saved) return;
 
-    successToast("vehicle_added_successfully".tr);
+    successToast(
+      isEditing
+          ? "vehicle_updated_successfully".tr
+          : "vehicle_added_successfully".tr,
+    );
     Get.back(result: true);
   }
 
@@ -169,12 +198,7 @@ class AddCarController extends GetxController {
   /// Drops the token/account of the other environment and sends the user to
   /// the login screen so a valid session is created for THIS backend.
   Future<void> _forceReLogin() async {
-    errorToast("session_expired".tr);
-
-    await SharedPrefsHelper.clearAll();
-    await FlutterSecureStore().deleteAllData();
-
-    Get.deleteAll(force: true);
-    Get.offAllNamed(Routes.login);
+    // Same handling as any other dead session: auth only, device data stays.
+    await SessionService.handleExpiredSession();
   }
 }

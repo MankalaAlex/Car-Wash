@@ -13,6 +13,7 @@ const Map<String, String> enUS = {
   "signup_failed": "Signup failed",
   "verify_otp": "Verify OTP",
   "enter_the_otp_sent_to_your_number": "Enter the OTP sent to your number",
+  "change_number": "Change",
   "verify": "Verify",
   "enter_valid_otp": "Enter valid OTP",
   "otp_expires_in": "OTP expires in",
@@ -70,6 +71,9 @@ const Map<String, String> enUS = {
   "logout": "Logout",
   "are_you_sure_you_want_to_logout": "Are you sure you want to logout?",
   "add_vehicle": "Add Vehicle",
+  "edit_vehicle": "Edit Vehicle",
+  "update_vehicle": "Update Vehicle",
+  "delete_vehicle": "Delete Vehicle",
   "save_vehicle": "Save Vehicle",
   "vehicle_number": "Vehicle Number",
   "brand": "Brand",
@@ -77,7 +81,11 @@ const Map<String, String> enUS = {
   "type_sedan_suv_etc": "Type (Sedan, SUV, etc.)",
   "this_vehicle_number_already_exists": "This vehicle number already exists",
   "vehicle_added_successfully": "Vehicle added successfully",
+  "vehicle_updated_successfully": "Vehicle updated successfully",
+  "vehicle_deleted_successfully": "Vehicle deleted successfully",
   "unable_to_add_vehicle": "Unable to add vehicle",
+  "unable_to_update_vehicle": "Unable to update vehicle",
+  "unable_to_delete_vehicle": "Unable to delete vehicle",
   "search_an_area_or_address": "Search an area or address",
   "current_location": "Current location",
   "order_will_be_delivered_here": "Techincian will arrive here",
@@ -619,4 +627,21 @@ const Map<String, String> enUS = {
   "review_from_office": "Message from our team",
   "refund_rejected": "No refund was approved for this booking",
   "refund_decision_pending": "Our team will decide about the refund",
+
+  // -------- "Book the same service N times in a row" reward bar --------
+  "your_reward_progress": "Your reward progress",
+  "reward_progress_need_one": "1 more booking to unlock your reward",
+  "reward_progress_need_many":
+      "{{count}} more bookings to unlock your reward",
+  "reward_progress_again_one":
+      "Reward earned \u2014 1 more booking to earn it again",
+  "reward_progress_again_many":
+      "Reward earned \u2014 {{count}} more bookings to earn it again",
+
+  // -------- Reward details dialog --------
+  "reward_description_label": "Description",
+  "reward_discount_label": "Discount",
+  "reward_progress_label": "Progress",
+  "reward_earned_label": "Earned",
+  "reward_got_it": "Got it",
 };

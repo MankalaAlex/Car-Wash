@@ -90,7 +90,7 @@ class CouponsListController extends GetxController with WidgetsBindingObserver {
 
       coupons.assignAll(list);
     } catch (e) {
-      print('❌ Error fetching coupons: $e');
+      debugPrint('❌ Error fetching coupons: $e');
 
       final key = couponErrorKey(e);
 

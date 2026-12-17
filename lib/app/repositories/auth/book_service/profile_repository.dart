@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:car_wash_customer_app/app/services/api_service.dart';
 import 'package:car_wash_customer_app/app/services/endpoints.dart';
@@ -16,7 +17,7 @@ class ProfileRepository {
         requireAuthToken: true,
       );
     } on DioException catch (e) {
-      print(
+      debugPrint(
         "⚠️ offers/available failed (${e.response?.statusCode ?? e.type}) — "
         "falling back to the public offer list",
       );

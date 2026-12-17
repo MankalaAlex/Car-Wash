@@ -88,7 +88,7 @@ class LocationDetailsController extends GetxController {
         nameController.text = stored;
       }
     } catch (e) {
-      print('Could not prefill customer name: $e');
+      debugPrint('Could not prefill customer name: $e');
     }
   }
 
@@ -114,7 +114,7 @@ class LocationDetailsController extends GetxController {
         Get.find<DashboardController>().customerName.value = name;
       }
     } catch (e) {
-      print('Could not save customer name: $e');
+      debugPrint('Could not save customer name: $e');
       errorToast(apiErrorMessage(e, 'something_went_wrong'.tr));
     }
   }
@@ -134,7 +134,7 @@ class LocationDetailsController extends GetxController {
         phoneController.text = phone;
       }
     } catch (e) {
-      print('Could not prefill customer phone: $e');
+      debugPrint('Could not prefill customer phone: $e');
     }
   }
 
@@ -239,7 +239,7 @@ class LocationDetailsController extends GetxController {
       // Never dismiss the loader before the minimum time has elapsed.
       await minimumLoaderTime;
     } catch (e) {
-      print('Could not save location: $e');
+      debugPrint('Could not save location: $e');
       successMessage = null;
       errorToast(apiErrorMessage(e, 'something_went_wrong'.tr));
     } finally {

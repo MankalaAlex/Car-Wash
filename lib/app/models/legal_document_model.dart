@@ -44,9 +44,7 @@ class LegalDocumentModel {
     );
   }
 
-  String getLocalizedTitle() {
-    final languageCode = Get.locale?.languageCode ?? 'en';
-
+  String getTitle(String languageCode) {
     if (languageCode.toLowerCase().startsWith('ar')) {
       return titleAr.isNotEmpty ? titleAr : titleEn;
     }
@@ -54,13 +52,19 @@ class LegalDocumentModel {
     return titleEn.isNotEmpty ? titleEn : titleAr;
   }
 
-  String getLocalizedContent() {
-    final languageCode = Get.locale?.languageCode ?? 'en';
-
+  String getContent(String languageCode) {
     if (languageCode.toLowerCase().startsWith('ar')) {
       return contentAr.isNotEmpty ? contentAr : contentEn;
     }
 
     return contentEn.isNotEmpty ? contentEn : contentAr;
+  }
+
+  String getLocalizedTitle() {
+    return getTitle(Get.locale?.languageCode ?? 'en');
+  }
+
+  String getLocalizedContent() {
+    return getContent(Get.locale?.languageCode ?? 'en');
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -55,7 +56,7 @@ class CouponDetailsController extends GetxController {
 
       coupon.value = CouponsListModel.fromJson(Map<String, dynamic>.from(data));
     } catch (e) {
-      print("❌ Error fetching coupon details: $e");
+      debugPrint("❌ Error fetching coupon details: $e");
       coupon.value = null;
       errorKey.value = couponErrorKey(e);
     } finally {

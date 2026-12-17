@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:car_wash_customer_app/app/models/booking%20slot/services_model.dart';
 import 'package:car_wash_customer_app/app/repositories/auth/book_service/book_slot_repository.dart';
@@ -30,7 +31,7 @@ class FeaturesListController extends GetxController {
       List data = response.data;
       services.value = data.map((e) => Servicesmodel.fromJson(e)).toList();
     } catch (e) {
-      print("Error loading services: $e");
+      debugPrint("Error loading services: $e");
     } finally {
       isLoading.value = false;
     }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:car_wash_customer_app/app/controllers/booking_flow/book_slot_controller.dart';
 import 'package:car_wash_customer_app/app/controllers/booking_flow/payment_controller.dart';
 import 'package:car_wash_customer_app/app/helpers/flutter_toast.dart';
@@ -183,7 +184,7 @@ class PaymentMethodController extends GetxController {
         await loadSavedCards();
       }
     } catch (e) {
-      print('❌ Payment methods error: $e');
+      debugPrint('❌ Payment methods error: $e');
       methodsError.value = 'Could not load payment methods. Please try again.';
     } finally {
       isLoadingMethods.value = false;
@@ -270,7 +271,7 @@ class PaymentMethodController extends GetxController {
         selectedSavedCardId.value = (preferred ?? cards.first).id;
       }
 
-      print(
+      debugPrint(
         "💳 Saved cards: ${cards.length} "
         "(selected: ${selectedSavedCardId.value})",
       );
@@ -425,7 +426,7 @@ class PaymentMethodController extends GetxController {
       final clientSecret = response['client_secret']?.toString() ?? '';
       final publicKey = response['public_key']?.toString() ?? '';
 
-      print(
+      debugPrint(
         '🍎 APPLE PAY INTENTION → attempt: $attemptId, '
         'booking: $bookingReference, checkout: ${response['checkout']}',
       );
@@ -461,7 +462,7 @@ class PaymentMethodController extends GetxController {
         },
       );
     } catch (e) {
-      print('❌ Apple Pay error: $e');
+      debugPrint('❌ Apple Pay error: $e');
 
       final errorText = e.toString();
 
@@ -500,7 +501,7 @@ class PaymentMethodController extends GetxController {
       final bookSlot = Get.find<BookSlotController>();
       bookSlot.refreshSelectedDateSlots();
     } catch (e) {
-      print('⚠️ Could not refresh slots: $e');
+      debugPrint('⚠️ Could not refresh slots: $e');
     }
 
     Get.until(

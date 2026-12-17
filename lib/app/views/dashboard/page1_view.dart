@@ -7,6 +7,8 @@ import 'package:car_wash_customer_app/app/controllers/profile/offers_controller.
 import 'package:car_wash_customer_app/app/custome_widgets/riyal_amount.dart';
 import 'package:car_wash_customer_app/app/custome_widgets/new_user_offer_popup.dart';
 import 'package:car_wash_customer_app/app/custome_widgets/skeleton_box.dart';
+import 'package:car_wash_customer_app/app/custome_widgets/skeleton_network_image.dart';
+import 'package:car_wash_customer_app/app/custome_widgets/reward_progress_card.dart';
 import 'package:car_wash_customer_app/app/models/booking%20slot/booking_history_model.dart';
 import 'package:car_wash_customer_app/app/theme/app_theme.dart';
 import 'package:car_wash_customer_app/app/helpers/amount_formatter.dart';
@@ -80,14 +82,13 @@ class Page1View extends GetView<DashboardController> {
                 // --- Advertisement Carousel ---
                 Obx(() {
                   if (controller.isAdvertisementsLoading.value) {
-                    return SizedBox(
+                    return Container(
                       height: 150,
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade200,
-                          borderRadius: BorderRadius.circular(18),
-                        ),
+                      margin: const EdgeInsets.symmetric(horizontal: 12),
+                      child: const SkeletonBox(
+                        width: double.infinity,
+                        height: 150,
+                        radius: 18,
                       ),
                     );
                   }
@@ -112,6 +113,40 @@ class Page1View extends GetView<DashboardController> {
                     items: controller.advertisements.map((advertisement) {
                       return _advertisementCard(advertisement);
                     }).toList(),
+                  );
+                }),
+
+                // --- Reward progress ("book the same service N times in a row") ---
+                Obx(() {
+                  // Only show a campaign once the customer completed at least one
+                  // booking of its service in the current cycle. A fresh cycle
+                  // (0 bookings) and a brand new campaign stay hidden.
+                  final rewards = controller.rewardProgressController.rewards
+                      .where((reward) => reward.shouldShowProgressBar)
+                      .toList();
+
+                  if (rewards.isEmpty) return const SizedBox.shrink();
+
+                  return Padding(
+                    padding:
+                        const EdgeInsets.only(top: 16, left: 12, right: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "your_reward_progress".tr,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF1E293B),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        ...rewards.map(
+                          (reward) => RewardProgressCard(reward: reward),
+                        ),
+                      ],
+                    ),
                   );
                 }),
 
@@ -267,7 +302,7 @@ class Page1View extends GetView<DashboardController> {
                 //     }),
                 //   );
                 // }),
-                const SizedBox(height: 25),
+                const SizedBox(height: 15),
 
                 // --- Doorstep & In-Store Wash Buttons ---
                 Padding(
@@ -445,13 +480,14 @@ class Page1View extends GetView<DashboardController> {
                                               topLeft: Radius.circular(18),
                                               topRight: Radius.circular(18),
                                             ),
-                                            child: Image.network(
-                                              imageUrl,
+                                            child: SkeletonNetworkImage(
+                                              url: imageUrl,
                                               width: double.infinity,
                                               // Slightly shorter than before so the
                                               // "incl. VAT" line fits on 360dp phones.
                                               height: 110,
                                               fit: BoxFit.cover,
+                                              radius: 0,
                                               errorBuilder:
                                                   (context, error, stackTrace) {
                                                 return Container(
@@ -632,7 +668,7 @@ class Page1View extends GetView<DashboardController> {
                         title: "in_store_car_wash".tr,
                         subtitle: "visit_us_for_a_premium_clean".tr,
                         buttonText: "Partner_location".tr,
-                        imagePath: "assets/carwash/in_store.png",
+                        imagePath: "assets/carwash/partner.jpeg",
                         // discountText: "off_50".tr,
                         onTap: () {
                           Get.toNamed(Routes.instorewash);
@@ -651,130 +687,143 @@ class Page1View extends GetView<DashboardController> {
                       //const SizedBox(height: 20),
 
                       // ---------------- PROMO BANNERS AFTER WALLET ----------------
-                      Text(
-                        "offers_for_you".tr,
-                        style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF1E293B)),
-                      ),
-                      const SizedBox(
-                        height: 10,
-                      ),
                       Obx(() {
                         final list = offersController.offers;
+                        final isLoading = offersController.isLoading.value;
+
+                        // Nothing loaded and nothing loading -> no section.
+                        if (!isLoading && list.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
 
                         // One 2:1 box for the offer artwork on every device.
                         final cardWidth =
                             MediaQuery.sizeOf(context).width * 0.72;
                         final cardHeight = cardWidth / offerImageAspectRatio;
 
-                        if (list.isEmpty) {
-                          return Container(
-                            height: cardHeight,
-                            width: double.infinity,
-                            margin: const EdgeInsets.only(top: 10),
-                            child: SkeletonBox(
-                              width: double.infinity,
-                              height: cardHeight,
-                              radius: 18,
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "offers_for_you".tr,
+                              style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF1E293B)),
                             ),
-                          );
-                        }
-
-                        return SizedBox(
-                          height: cardHeight,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            itemCount: list.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(width: 12),
-                            itemBuilder: (context, index) {
-                              final offer = list[index];
-
-                              // Keep your existing discount formatting
-                              final List<InlineSpan> discountTitleSpans =
-                                  offer.discountType == "percentage"
-                                      ? [
-                                          TextSpan(
-                                            text:
-                                                "${offer.discountValue}${'percent_off'.tr}",
-                                          ),
-                                        ]
-                                      : riyalAmountSpans(
-                                          amount: offer.discountValue,
-                                          suffix: " ${'off'.tr}",
-                                        );
-
-                              return GestureDetector(
-                                onTap: () => Get.toNamed(
-                                  Routes.offerscreen,
-                                  arguments: offer,
-                                ),
-                                child: Container(
-                                  width: cardWidth,
+                            const SizedBox(
+                              height: 10,
+                            ),
+                            // Skeleton until the offers request completes.
+                            if (isLoading)
+                              Container(
+                                height: cardHeight,
+                                width: double.infinity,
+                                margin: const EdgeInsets.only(top: 10),
+                                child: SkeletonBox(
+                                  width: double.infinity,
                                   height: cardHeight,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(18),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black
-                                            .withValues(alpha: 0.10),
-                                        blurRadius: 12,
-                                        offset: const Offset(0, 4),
-                                      ),
-                                    ],
-                                  ),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: Stack(
-                                    fit: StackFit.expand,
-                                    children: [
-                                      // Full offer image (same 2:1 artwork)
-                                      OfferBanner(offer: offer),
-
-                                      // Bottom gradient for text visibility
-                                      const DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                            colors: [
-                                              Colors.transparent,
-                                              Colors.black12,
-                                              Colors.black54,
-                                            ],
-                                            stops: [0.35, 0.65, 1.0],
-                                          ),
-                                        ),
-                                      ),
-
-                                      // Discount text on image
-                                      Positioned(
-                                        left: 16,
-                                        right: 16,
-                                        bottom: 16,
-                                        child: Text.rich(
-                                          TextSpan(
-                                            children: discountTitleSpans,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 26,
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                  radius: 18,
                                 ),
-                              );
-                            },
-                          ),
+                              )
+                            else
+                              SizedBox(
+                                height: cardHeight,
+                                child: ListView.separated(
+                                  scrollDirection: Axis.horizontal,
+                                  physics: const BouncingScrollPhysics(),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12),
+                                  itemCount: list.length,
+                                  separatorBuilder: (_, __) =>
+                                      const SizedBox(width: 12),
+                                  itemBuilder: (context, index) {
+                                    final offer = list[index];
+
+                                    // Keep your existing discount formatting
+                                    final List<InlineSpan> discountTitleSpans =
+                                        offer.discountType == "percentage"
+                                            ? [
+                                                TextSpan(
+                                                  text:
+                                                      "${offer.discountValue}${'percent_off'.tr}",
+                                                ),
+                                              ]
+                                            : riyalAmountSpans(
+                                                amount: offer.discountValue,
+                                                suffix: " ${'off'.tr}",
+                                              );
+
+                                    return GestureDetector(
+                                      onTap: () => Get.toNamed(
+                                        Routes.offerscreen,
+                                        arguments: offer,
+                                      ),
+                                      child: Container(
+                                        width: cardWidth,
+                                        height: cardHeight,
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius:
+                                              BorderRadius.circular(18),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black
+                                                  .withValues(alpha: 0.10),
+                                              blurRadius: 12,
+                                              offset: const Offset(0, 4),
+                                            ),
+                                          ],
+                                        ),
+                                        clipBehavior: Clip.antiAlias,
+                                        child: Stack(
+                                          fit: StackFit.expand,
+                                          children: [
+                                            // Full offer image (same 2:1 artwork)
+                                            OfferBanner(offer: offer),
+
+                                            // Bottom gradient for text visibility
+                                            const DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                gradient: LinearGradient(
+                                                  begin: Alignment.topCenter,
+                                                  end: Alignment.bottomCenter,
+                                                  colors: [
+                                                    Colors.transparent,
+                                                    Colors.black12,
+                                                    Colors.black54,
+                                                  ],
+                                                  stops: [0.35, 0.65, 1.0],
+                                                ),
+                                              ),
+                                            ),
+
+                                            // Discount text on image
+                                            Positioned(
+                                              left: 16,
+                                              right: 16,
+                                              bottom: 16,
+                                              child: Text.rich(
+                                                TextSpan(
+                                                  children: discountTitleSpans,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 26,
+                                                  fontWeight: FontWeight.w900,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                          ],
                         );
                       }),
 
@@ -1146,7 +1195,7 @@ Future<void> _dialTechnician(String phone) async {
 
     if (!opened) errorToast("could_not_open_dialer".tr);
   } catch (e) {
-    print("❌ Could not open dialer for $phone: $e");
+    debugPrint("❌ Could not open dialer for $phone: $e");
 
     errorToast("could_not_open_dialer".tr);
   }
@@ -1261,10 +1310,12 @@ Widget _advertisementCard(AdvertisementModel advertisement) {
         bottomRight: Radius.circular(18),
       ),
     ),
-    child: Image.network(
-      imageUrl,
+    child: SkeletonNetworkImage(
+      url: imageUrl,
       width: double.infinity,
+      height: 150,
       fit: BoxFit.cover,
+      radius: 0,
       errorBuilder: (context, error, stackTrace) {
         return Container(
           width: double.infinity,
@@ -1277,14 +1328,6 @@ Widget _advertisementCard(AdvertisementModel advertisement) {
             ),
           ),
         );
-      },
-      loadingBuilder: (context, child, loadingProgress) {
-        if (loadingProgress == null) {
-          return child;
-        }
-
-        // Placeholder while the image downloads — no spinner.
-        return Container(width: double.infinity, color: Colors.grey.shade200);
       },
     ),
   );
@@ -1482,6 +1525,17 @@ class ServiceCard extends StatelessWidget {
                 width: 150,
                 height: 100,
                 fit: BoxFit.cover,
+                // Shimmer until the asset is decoded instead of a white gap.
+                frameBuilder: (context, child, frame, _) {
+                  if (frame == null) {
+                    return const SkeletonBox(
+                      width: 150,
+                      height: 100,
+                      radius: 12,
+                    );
+                  }
+                  return child;
+                },
               ),
             ),
           ],

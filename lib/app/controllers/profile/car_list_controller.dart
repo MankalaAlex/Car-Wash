@@ -1,8 +1,14 @@
+import 'package:flutter/foundation.dart';
+import 'package:dio/dio.dart';
 import 'package:get/get.dart';
+import 'package:car_wash_customer_app/app/helpers/flutter_toast.dart';
 import 'package:car_wash_customer_app/app/helpers/shared_preferences.dart';
+import 'package:car_wash_customer_app/app/repositories/auth/book_service/book_slot_repository.dart';
 import 'package:car_wash_customer_app/app/services/api_service.dart';
 
 class CarListController extends GetxController {
+  final BookSlotRepository _repository = BookSlotRepository();
+
   String customerId = ""; // ← ADD THIS
   RxList customerVehicles = [].obs;
 
@@ -19,7 +25,7 @@ class CarListController extends GetxController {
     customerId = await SharedPrefsHelper.getString("customerUuid");
 
     if (customerId.isEmpty) {
-      print("❌ No customerId found");
+      debugPrint("❌ No customerId found");
       return;
     }
 
@@ -50,10 +56,38 @@ class CarListController extends GetxController {
         customerVehicles.value = _normalizeVehicleList(response.data);
       }
     } catch (e) {
-      print("Vehicle fetch failed: $e");
+      debugPrint("Vehicle fetch failed: $e");
       customerVehicles.clear();
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  Future<void> deleteVehicle(Map<String, dynamic> vehicle) async {
+    final id = vehicle["id"];
+    if (id == null) return;
+
+    try {
+      final response = await _repository.deleteVehicle(id);
+
+      if (response.data is Map && response.data["success"] == true) {
+        customerVehicles.removeWhere(
+          (v) => v is Map && v["id"]?.toString() == id.toString(),
+        );
+        successToast("vehicle_deleted_successfully".tr);
+      } else {
+        errorToast("unable_to_delete_vehicle".tr);
+      }
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is Map && data["error"] is String) {
+        errorToast(data["error"] as String);
+      } else {
+        errorToast("unable_to_delete_vehicle".tr);
+      }
+    } catch (e) {
+      debugPrint("Vehicle delete failed: $e");
+      errorToast("unable_to_delete_vehicle".tr);
     }
   }
 }

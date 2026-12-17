@@ -30,6 +30,21 @@ class BookSlotRepository {
     );
   }
 
+  Future<Response> updateVehicle(dynamic id, requestBody) async {
+    return await ApiService.put(
+      "${EndPoints.apiPostAddvehicle}/$id",
+      requestBody,
+      requireAuthToken: true,
+    );
+  }
+
+  Future<Response> deleteVehicle(dynamic id) async {
+    return await ApiService.delete(
+      "${EndPoints.apiPostAddvehicle}/$id",
+      requireAuthToken: true,
+    );
+  }
+
   Future<Response> apigetvehicles(String customerId) async {
     return await ApiService.get("customer-vehicles/me", requireAuthToken: true);
   }

@@ -41,14 +41,14 @@ class _PaymentWebViewState extends State<PaymentWebView> {
 
     autoCheck = args["autoCheck"] == true;
 
-    print("========================================");
-    print("💳 PAYMENT WEBVIEW");
-    print("Payment Attempt ID: $paymentAttemptId");
-    print("Payment URL: $paymentUrl");
-    print("========================================");
+    debugPrint("========================================");
+    debugPrint("💳 PAYMENT WEBVIEW");
+    debugPrint("Payment Attempt ID: $paymentAttemptId");
+    debugPrint("Payment URL: $paymentUrl");
+    debugPrint("========================================");
 
     if (paymentAttemptId.isEmpty) {
-      print("❌ Payment attempt ID is missing");
+      debugPrint("❌ Payment attempt ID is missing");
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -67,7 +67,7 @@ class _PaymentWebViewState extends State<PaymentWebView> {
 
     if (uri == null ||
         !(uri.isAbsolute && (uri.scheme == 'http' || uri.scheme == 'https'))) {
-      print("❌ Invalid payment URL: $paymentUrl");
+      debugPrint("❌ Invalid payment URL: $paymentUrl");
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -82,14 +82,14 @@ class _PaymentWebViewState extends State<PaymentWebView> {
     controller.setNavigationDelegate(
       NavigationDelegate(
         onNavigationRequest: (request) {
-          print("🌐 Redirect URL: ${request.url}");
+          debugPrint("🌐 Redirect URL: ${request.url}");
 
           if (request.url.contains("ksa.paymob.com/api/acceptance/post_pay") ||
               request.url.contains(
                 "/api/payment/callback",
                 //"washgate4carwash.com/api/payment/callback",
               )) {
-            print("✅ Paymob payment redirect detected");
+            debugPrint("✅ Paymob payment redirect detected");
 
             checkPayment();
 
@@ -99,13 +99,13 @@ class _PaymentWebViewState extends State<PaymentWebView> {
           return NavigationDecision.navigate;
         },
         onPageStarted: (url) {
-          print("🌐 WebView page started: $url");
+          debugPrint("🌐 WebView page started: $url");
         },
         onPageFinished: (url) {
-          print("🌐 WebView page finished: $url");
+          debugPrint("🌐 WebView page finished: $url");
         },
         onWebResourceError: (error) {
-          print(
+          debugPrint(
             "❌ WebView error: "
             "${error.description} "
             "(code: ${error.errorCode})",
@@ -140,7 +140,7 @@ class _PaymentWebViewState extends State<PaymentWebView> {
       final bookSlot = Get.find<BookSlotController>();
       bookSlot.refreshSelectedDateSlots();
     } catch (e) {
-      print("⚠️ Could not refresh slots: $e");
+      debugPrint("⚠️ Could not refresh slots: $e");
     }
 
     // Pops back to the slot picker (or stops at the first route if the flow was
@@ -156,10 +156,10 @@ class _PaymentWebViewState extends State<PaymentWebView> {
     _checkingPayment = true;
 
     try {
-      print("========================================");
-      print("🔍 CHECKING PAYMENT");
-      print("Attempt ID: $paymentAttemptId");
-      print("========================================");
+      debugPrint("========================================");
+      debugPrint("🔍 CHECKING PAYMENT");
+      debugPrint("Attempt ID: $paymentAttemptId");
+      debugPrint("========================================");
 
       // Check payment status repeatedly
       // for up to 60 seconds.
@@ -176,14 +176,14 @@ class _PaymentWebViewState extends State<PaymentWebView> {
 
         final bookingReference = result["booking_reference"]?.toString();
 
-        print(
+        debugPrint(
           "Payment status attempt ${i + 1}: "
           "$status",
         );
 
-        print("Booking ID: $bookingId");
+        debugPrint("Booking ID: $bookingId");
 
-        print("Booking Reference: $bookingReference");
+        debugPrint("Booking Reference: $bookingReference");
 
         // ========================================
         // PAYMENT SUCCESS
@@ -192,11 +192,11 @@ class _PaymentWebViewState extends State<PaymentWebView> {
         if (status == "PAID") {
           if (!mounted) return;
 
-          print("========================================");
-          print("✅ PAYMENT SUCCESSFUL");
-          print("Booking ID: $bookingId");
-          print("Booking Reference: $bookingReference");
-          print("========================================");
+          debugPrint("========================================");
+          debugPrint("✅ PAYMENT SUCCESSFUL");
+          debugPrint("Booking ID: $bookingId");
+          debugPrint("Booking Reference: $bookingReference");
+          debugPrint("========================================");
 
           successToast("payment_successful".tr);
 
@@ -223,7 +223,7 @@ class _PaymentWebViewState extends State<PaymentWebView> {
 
           final refundStatus = result["refund_status"]?.toString() ?? "";
 
-          print("⚠️ SLOT_UNAVAILABLE — refund: $refundStatus");
+          debugPrint("⚠️ SLOT_UNAVAILABLE — refund: $refundStatus");
 
           errorToast(
             refundStatus == "REFUNDED" || refundStatus == "VOIDED"
@@ -242,7 +242,7 @@ class _PaymentWebViewState extends State<PaymentWebView> {
         if (status == "EXPIRED") {
           if (!mounted) return;
 
-          print("⌛ Reservation expired before payment");
+          debugPrint("⌛ Reservation expired before payment");
 
           errorToast("slot_hold_expired".tr);
 
@@ -258,7 +258,7 @@ class _PaymentWebViewState extends State<PaymentWebView> {
         if (status == "FAILED") {
           if (!mounted) return;
 
-          print("❌ PAYMENT FAILED");
+          debugPrint("❌ PAYMENT FAILED");
 
           // The backend stores the bank's own decline reason on the attempt, so
           // the customer is told *why* nothing was charged instead of getting a
@@ -300,7 +300,7 @@ class _PaymentWebViewState extends State<PaymentWebView> {
         Get.offAllNamed(Routes.dashboard);
       }
     } catch (e) {
-      print("❌ Status check error: $e");
+      debugPrint("❌ Status check error: $e");
 
       if (mounted) {
         await showPaymentResultDialog(

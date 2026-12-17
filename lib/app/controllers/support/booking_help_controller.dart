@@ -128,7 +128,7 @@ class BookingHelpController extends GetxController {
         );
       }
     } catch (e) {
-      print("❌ Booking help failed: $e");
+      debugPrint("❌ Booking help failed: $e");
       errorMessage.value = SupportRepository.errorMessage(
         e,
         'booking_help_unavailable'.tr,
@@ -222,7 +222,7 @@ class BookingHelpController extends GetxController {
         booking.value = answer.booking;
       }
     } catch (e) {
-      print("❌ Booking answer failed: $e");
+      debugPrint("❌ Booking answer failed: $e");
     }
 
     isBotTyping.value = false;
@@ -378,7 +378,7 @@ class BookingHelpController extends GetxController {
         },
       );
     } catch (e) {
-      print("❌ Opening booking support chat failed: $e");
+      debugPrint("❌ Opening booking support chat failed: $e");
       errorToast(
         SupportRepository.errorMessage(e, 'support_chat_unavailable'.tr),
       );
@@ -429,7 +429,7 @@ class BookingHelpController extends GetxController {
 
     final target = allowed[route];
     if (target == null) {
-      print("⚠️ Unsupported screen_route: $route");
+      debugPrint("⚠️ Unsupported screen_route: $route");
       return;
     }
 

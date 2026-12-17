@@ -89,6 +89,10 @@ class CouponsListModel {
   /// Every service the coupon can be redeemed for. Empty for legacy coupons.
   final List<CouponEligibleService> eligibleServices;
 
+  /// "Partner eligible services": where the coupon can actually be used at a
+  /// partner (set by the admin). Empty = any service the partner offers.
+  final List<CouponEligibleService> usableServices;
+
   /// Campaign discount snapshot. Decimal-safe.
   final double discountPercent;
 
@@ -123,6 +127,7 @@ class CouponsListModel {
     this.serviceId = '',
     this.serviceName = '',
     this.eligibleServices = const [],
+    this.usableServices = const [],
     this.discountPercent = 0,
     this.awardedAt,
     this.activatedAt,
@@ -229,6 +234,21 @@ class CouponsListModel {
     return serviceName.trim();
   }
 
+  /// Services where the coupon can be used at a partner.
+  List<String> get usableServiceNames => usableServices
+      .where((service) => service.hasName)
+      .map((service) => service.displayName)
+      .toList();
+
+  /// What the card / details screen shows after "Usable for":
+  /// the partner list when the admin set one, otherwise the services that
+  /// earned the coupon (legacy behaviour).
+  String get usableServicesLabel {
+    final usable = usableServiceNames;
+    if (usable.isNotEmpty) return usable.join(', ');
+    return eligibleServicesLabel;
+  }
+
   factory CouponsListModel.fromJson(Map<String, dynamic> json) {
     return CouponsListModel(
       couponCode: json['coupon_code']?.toString() ?? '',
@@ -245,6 +265,7 @@ class CouponsListModel {
       serviceId: json['service_id']?.toString() ?? '',
       serviceName: json['service_name']?.toString() ?? '',
       eligibleServices: _toEligibleServices(json['eligible_services']),
+      usableServices: _toEligibleServices(json['usable_services']),
       discountPercent: _toDouble(json['discount_percent']),
       awardedAt: _toDate(json['awarded_at']),
       activatedAt: _toDate(json['activated_at']),

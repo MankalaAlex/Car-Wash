@@ -49,12 +49,28 @@ class LoginController extends GetxController {
           "otpLength": data.otpLength,
           "isNewCustomer": data.isNewCustomer,
         },
-      );
+      )?.then((result) {
+        // "Change" on the OTP screen pops the number back so it is pre-filled
+        // here, minus the +966 prefix the field already shows.
+        if (result is String && result.trim().isNotEmpty) {
+          emailController.text = localNumber(result);
+        }
+      });
     } catch (e) {
       isLoading(false);
-      print("Request OTP Error: $e");
+      debugPrint("Request OTP Error: $e");
 
       errorToast(apiErrorMessage(e, "something_went_wrong".tr));
     }
+  }
+
+  /// Strips the country code so the number can go back into the field, which
+  /// renders "+966" as a fixed prefix.
+  static String localNumber(String value) {
+    final digits = value.trim().replaceAll(RegExp(r"[^0-9]"), "");
+    if (digits.startsWith("966") && digits.length > 3) {
+      return digits.substring(3);
+    }
+    return digits;
   }
 }

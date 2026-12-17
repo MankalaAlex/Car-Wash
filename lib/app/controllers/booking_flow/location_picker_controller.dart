@@ -87,7 +87,7 @@ class LocationPickerController extends GetxController {
         );
       }
     } catch (e) {
-      print("Search error : $e");
+      debugPrint("Search error : $e");
     } finally {
       isSearching.value = false;
     }
@@ -118,7 +118,7 @@ class LocationPickerController extends GetxController {
         FocusManager.instance.primaryFocus?.unfocus();
       }
     } catch (e) {
-      print("Place details error : $e");
+      debugPrint("Place details error : $e");
     }
   }
 
@@ -165,7 +165,7 @@ class LocationPickerController extends GetxController {
           selectedPincode.value = normalizedPincode;
         }
 
-        print(
+        debugPrint(
             '✅ Serviceable → match: ${data['match']}, source: ${data['pincode_source']}, pincode: ${data['pincode']}, city: ${data['city']}');
 
         isServiceable.value = true;
@@ -176,7 +176,7 @@ class LocationPickerController extends GetxController {
             ? data['message'].toString()
             : 'pincode_not_serviced'.tr;
 
-        print(
+        debugPrint(
             '❌ Not serviceable → match: ${data is Map ? data['match'] : null}, pincode: ${data is Map ? data['pincode'] : null}');
       }
     } catch (e) {
@@ -184,7 +184,7 @@ class LocationPickerController extends GetxController {
       serviceabilityMessage.value =
           'Unable to verify service availability. Please try again.';
 
-      print('Serviceability check error: $e');
+      debugPrint('Serviceability check error: $e');
     } finally {
       isCheckingServiceability.value = false;
     }
@@ -193,11 +193,11 @@ class LocationPickerController extends GetxController {
   Future<void> getCurrentLocation() async {
     try {
       isLoadingLocation.value = true;
-      print("🚀 Starting getCurrentLocation...");
+      debugPrint("🚀 Starting getCurrentLocation...");
 
       // Check if location services are enabled
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      print("📍 Location services enabled: $serviceEnabled");
+      debugPrint("📍 Location services enabled: $serviceEnabled");
 
       if (!serviceEnabled) {
         isLoadingLocation.value = false;
@@ -219,12 +219,12 @@ class LocationPickerController extends GetxController {
 
       // Request location permission
       LocationPermission permission = await Geolocator.checkPermission();
-      print("📍 Current permission status: $permission");
+      debugPrint("📍 Current permission status: $permission");
 
       if (permission == LocationPermission.denied) {
-        print("📍 Permission was denied, requesting permission...");
+        debugPrint("📍 Permission was denied, requesting permission...");
         permission = await Geolocator.requestPermission();
-        print("📍 Permission after request: $permission");
+        debugPrint("📍 Permission after request: $permission");
       }
 
       if (permission == LocationPermission.deniedForever) {
@@ -258,26 +258,28 @@ class LocationPickerController extends GetxController {
         return;
       }
 
-      print("✅ Permission granted");
+      debugPrint("✅ Permission granted");
 
       // Try to get current position first
-      print("📍 Getting current position...");
+      debugPrint("📍 Getting current position...");
       try {
         Position position = await Geolocator.getCurrentPosition(
-          desiredAccuracy: LocationAccuracy.best,
-          forceAndroidLocationManager: true,
+          locationSettings: AndroidSettings(
+            accuracy: LocationAccuracy.best,
+            forceLocationManager: true,
+          ),
         ).timeout(
           const Duration(seconds: 20),
           onTimeout: () {
-            print(
+            debugPrint(
                 "⏱️ getCurrentPosition timed out, trying last known position");
             throw TimeoutException('Location request timed out');
           },
         );
 
-        print(
+        debugPrint(
             "✅ Got current position: ${position.latitude}, ${position.longitude}");
-        print("✅ Accuracy: ${position.accuracy}m");
+        debugPrint("✅ Accuracy: ${position.accuracy}m");
 
         LatLng currentLocation = LatLng(position.latitude, position.longitude);
         selectedLocation.value = currentLocation;
@@ -298,16 +300,16 @@ class LocationPickerController extends GetxController {
           position.longitude,
         );
 
-        print("✅ Location loaded successfully");
+        debugPrint("✅ Location loaded successfully");
         isLoadingLocation.value = false;
       } catch (e) {
-        print("⚠️ Failed to get current position: $e");
-        print("📍 Attempting to get last known position as fallback...");
+        debugPrint("⚠️ Failed to get current position: $e");
+        debugPrint("📍 Attempting to get last known position as fallback...");
 
         Position? lastPosition = await Geolocator.getLastKnownPosition();
 
         if (lastPosition != null) {
-          print(
+          debugPrint(
               "✅ Got last known position: ${lastPosition.latitude}, ${lastPosition.longitude}");
           LatLng currentLocation =
               LatLng(lastPosition.latitude, lastPosition.longitude);
@@ -322,16 +324,16 @@ class LocationPickerController extends GetxController {
             lastPosition.longitude,
           );
 
-          print("✅ Location loaded successfully (using fallback)");
+          debugPrint("✅ Location loaded successfully (using fallback)");
           isLoadingLocation.value = false;
         } else {
-          print("❌ No last known position available either");
+          debugPrint("❌ No last known position available either");
           throw Exception('Could not get location');
         }
       }
     } catch (e, stackTrace) {
-      print("❌ Error getting location: $e");
-      print("📋 Stack trace: $stackTrace");
+      debugPrint("❌ Error getting location: $e");
+      debugPrint("📋 Stack trace: $stackTrace");
 
       isLoadingLocation.value = false;
 
@@ -371,7 +373,7 @@ class LocationPickerController extends GetxController {
     } catch (e) {
       selectedPincode.value = '';
       selectedAddress.value = 'Selected location';
-      print("Error getting address: $e");
+      debugPrint("Error getting address: $e");
     }
 
     // Always verify with the map pin, even when the geocoder returned no

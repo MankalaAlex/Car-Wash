@@ -82,7 +82,7 @@ class BookingHelpView extends GetView<BookingHelpController> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.secondaryLight.withOpacity(0.14),
+                    color: AppColors.secondaryLight.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(

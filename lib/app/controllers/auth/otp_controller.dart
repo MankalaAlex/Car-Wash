@@ -24,7 +24,10 @@ class OtpController extends GetxController {
   final TextEditingController otpCtrl = TextEditingController();
 
   late String customerId;
-  String? phone; // ✅ phone instead of email
+
+  /// Number the code was sent to, as returned by the backend (+966XXXXXXXXX).
+  /// Observable so the header updates after a resend returns a new number.
+  final RxString phone = "".obs;
   int otpLength = 6;
 
   /// true while the verify request is running
@@ -57,7 +60,7 @@ class OtpController extends GetxController {
     final args = Get.arguments is Map ? Get.arguments as Map : const {};
 
     customerId = (args["customerId"] ?? "").toString();
-    phone = args["phone"]?.toString();
+    phone.value = args["phone"]?.toString() ?? "";
     otpLength = _asInt(args["otpLength"], 6);
 
     if (customerId.isEmpty) {
@@ -73,12 +76,29 @@ class OtpController extends GetxController {
       expiresIn: _asInt(args["expiresInSeconds"], 300),
     );
 
-    print("CustomerId: $customerId");
-    print("Phone: $phone");
+    debugPrint("CustomerId: $customerId");
+    debugPrint("Phone: $phone");
+  }
+
+  /// "+966XXXXXXXXX" shown in a readable form ("+966 XXXXXXXXX").
+  String get displayPhone {
+    final raw = phone.value.trim();
+    if (raw.isEmpty) return "";
+    final digits = raw.replaceAll(RegExp(r"[^0-9]"), "");
+    if (raw.startsWith("+966") && digits.length > 3) {
+      return "+966 ${digits.substring(3)}";
+    }
+    return raw;
   }
 
   void setOtp(String value) {
     otp.value = value;
+  }
+
+  /// Sends the customer back to the number entry screen (with the number
+  /// pre-filled) so a wrong mobile number can be corrected.
+  void changeNumber() {
+    Get.back(result: phone.value.trim());
   }
 
   // ================= TIMERS =================
@@ -221,7 +241,7 @@ class OtpController extends GetxController {
     } catch (e) {
       loadingPopUp(false);
 
-      print("Verify OTP Error: $e");
+      debugPrint("Verify OTP Error: $e");
 
       // A dead code must not keep the customer typing: turn the countdown off so
       // the screen switches to "expired, please resend".
@@ -251,7 +271,7 @@ class OtpController extends GetxController {
   Future<void> resend() async {
     if (!canResend) return;
 
-    final number = (phone ?? '').trim();
+    final number = phone.value.trim();
 
     if (number.isEmpty) {
       errorToast("enter_phone_number".tr);
@@ -272,7 +292,7 @@ class OtpController extends GetxController {
       }
 
       if ((data.id ?? '').isNotEmpty) customerId = data.id!;
-      if (data.phone.isNotEmpty) phone = data.phone;
+      if (data.phone.isNotEmpty) phone.value = data.phone;
 
       // Clear the old digits so the customer types the new code.
       otpCtrl.clear();
@@ -293,7 +313,7 @@ class OtpController extends GetxController {
 
       errorToast(apiErrorMessage(e, "something_went_wrong".tr));
     } catch (e) {
-      print("Resend OTP Error: $e");
+      debugPrint("Resend OTP Error: $e");
       errorToast(apiErrorMessage(e, "something_went_wrong".tr));
     } finally {
       isResending.value = false;

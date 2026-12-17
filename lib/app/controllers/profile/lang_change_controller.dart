@@ -12,7 +12,7 @@ class LangChangeController extends GetxController {
     // Get the current locale and set it as selected
     String currentLocale = Get.locale?.languageCode ?? "en";
     selectedValue.value = currentLocale;
-    print("📍 Current language: $currentLocale");
+    debugPrint("📍 Current language: $currentLocale");
   }
 
   void applyLanguageChange() async {

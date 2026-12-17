@@ -16,7 +16,7 @@ class AddCarView extends GetView<AddCarController> {
         elevation: 0,
         centerTitle: true,
         title: Text(
-          "add_vehicle".tr,
+          controller.isEditing ? "edit_vehicle".tr : "add_vehicle".tr,
           style: const TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w600,
@@ -52,7 +52,7 @@ class AddCarView extends GetView<AddCarController> {
                 ),
               ),
               child: Text(
-                "save_vehicle".tr,
+                controller.isEditing ? "update_vehicle".tr : "save_vehicle".tr,
                 style: const TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w600,

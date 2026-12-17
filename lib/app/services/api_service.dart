@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -8,6 +9,7 @@ import '../helpers/helper_check_internet.dart';
 import '../custome_widgets/no_internet_connection.dart';
 import '../helpers/secure_store.dart';
 import '../helpers/shared_preferences.dart';
+import 'session_service.dart';
 
 class ApiService {
   static final Dio _dio = Dio(
@@ -40,7 +42,7 @@ class ApiService {
             );
 
             // Debug: print token presence (do NOT log tokens in production)
-            print(
+            debugPrint(
               "🔐 Auth requested. token present: ${token != null && token.isNotEmpty}",
             );
 
@@ -49,7 +51,7 @@ class ApiService {
               options.headers["Authorization"] = "Bearer $token";
             } else {
               // Helpful debug info when token missing — server will likely return 401
-              print(
+              debugPrint(
                 "⚠️ Authorization header not set because token is empty or null",
               );
             }
@@ -61,14 +63,14 @@ class ApiService {
                 final payload = parts[1];
                 final normalized = base64Url.normalize(payload);
                 final decoded = utf8.decode(base64Url.decode(normalized));
-                print("🔍 Token payload claims: $decoded");
+                debugPrint("🔍 Token payload claims: $decoded");
               }
             } catch (e) {
-              print('Error decoding token payload: $e');
+              debugPrint('Error decoding token payload: $e');
             }
 
             // Debug: print final headers for this request
-            print(
+            debugPrint(
               "➡️ Request ${options.method} ${options.path} headers: ${options.headers}",
             );
           }
@@ -79,29 +81,38 @@ class ApiService {
           return handler.next(response);
         },
         onError: (DioException error, handler) {
+          // A 401 on a request that DID send the token means the session is
+          // over (30 day JWT expired, or the account was deleted). Clear it and
+          // send the customer to the login screen once, instead of leaving
+          // them on a screen where every call fails.
+          if (error.response?.statusCode == 401 &&
+              error.requestOptions.extra["auth"] == true) {
+            unawaited(SessionService.handleExpiredSession());
+          }
+
           // If no internet or request never reached server
           if (error.type == DioExceptionType.unknown ||
               error.type == DioExceptionType.connectionError) {
-            print("❌ No Response From Server → ${error.message}");
+            debugPrint("❌ No Response From Server → ${error.message}");
             return handler.reject(error);
           }
 
           // Log detailed response info for debugging 4xx/5xx
           try {
             final req = error.requestOptions;
-            print("❗️ DioError for ${req.method} ${req.path}");
-            print("➡️ Request uri: ${req.uri}");
-            print("➡️ Request headers: ${req.headers}");
-            if (req.data != null) print("➡️ Request body: ${req.data}");
+            debugPrint("❗️ DioError for ${req.method} ${req.path}");
+            debugPrint("➡️ Request uri: ${req.uri}");
+            debugPrint("➡️ Request headers: ${req.headers}");
+            if (req.data != null) debugPrint("➡️ Request body: ${req.data}");
 
             if (error.response != null) {
-              print("⬅️ Response status: ${error.response?.statusCode}");
-              print("⬅️ Response data: ${error.response?.data}");
+              debugPrint("⬅️ Response status: ${error.response?.statusCode}");
+              debugPrint("⬅️ Response data: ${error.response?.data}");
             } else {
-              print("⬅️ No response received (response is null)");
+              debugPrint("⬅️ No response received (response is null)");
             }
           } catch (e) {
-            print("Error while logging DioException details: $e");
+            debugPrint("Error while logging DioException details: $e");
           }
 
           return handler.next(error);

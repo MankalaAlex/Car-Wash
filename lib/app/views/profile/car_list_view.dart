@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:car_wash_customer_app/app/controllers/profile/car_list_controller.dart';
 import 'package:car_wash_customer_app/app/custome_widgets/skeleton_box.dart';
+import 'package:car_wash_customer_app/app/custome_widgets/vehicle_options_sheet.dart';
 import 'package:car_wash_customer_app/app/routes/app_routes.dart';
 import 'package:car_wash_customer_app/app/theme/app_theme.dart';
 
@@ -74,14 +75,14 @@ class CarListView extends GetView<CarListController> {
           itemCount: controller.customerVehicles.length,
           itemBuilder: (_, index) {
             final v = controller.customerVehicles[index];
+            final vehicle =
+                Map<String, dynamic>.from(v as Map<dynamic, dynamic>);
 
             return _vehicleCard(
+              vehicle: vehicle,
               imagePath: "assets/carwash/car1.png", // static image
-              title: [v["make"], v["model"]]
-                  .map((e) => (e ?? '').toString().trim())
-                  .where((e) => e.isNotEmpty)
-                  .join(' '),
-              subtitle: v["vehicle_number"],
+              title: vehicleDisplayName(vehicle),
+              subtitle: (vehicle["vehicle_number"] ?? "").toString(),
             );
           },
         );
@@ -90,6 +91,7 @@ class CarListView extends GetView<CarListController> {
   }
 
   Widget _vehicleCard({
+    required Map<String, dynamic> vehicle,
     required String imagePath,
     required String title,
     required String subtitle,
@@ -129,14 +131,44 @@ class CarListView extends GetView<CarListController> {
             ),
           ),
           const SizedBox(height: 14),
-          Text(
-            title,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 14, color: Colors.grey),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              InkWell(
+                onTap: () => showVehicleOptionsSheet(
+                  vehicle: vehicle,
+                  onChanged: controller.fetchVehicles,
+                  onDelete: () => controller.deleteVehicle(vehicle),
+                ),
+                borderRadius: BorderRadius.circular(20),
+                child: const Padding(
+                  padding: EdgeInsets.all(6),
+                  child: Icon(Icons.more_vert, color: Colors.black54, size: 22),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 18),
         ],

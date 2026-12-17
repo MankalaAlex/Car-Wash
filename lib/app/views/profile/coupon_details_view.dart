@@ -32,7 +32,7 @@ class CouponDetailsView extends GetView<CouponDetailsController> {
           return Center(child: Text("coupon_not_found".tr));
         }
 
-        final eligible = c.eligibleServicesLabel;
+        final eligible = c.usableServicesLabel;
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(16),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
 class ScratchCardController extends GetxController {
@@ -7,7 +8,7 @@ class ScratchCardController extends GetxController {
   void onInit() {
     super.onInit();
     bookingCode = Get.arguments as String?;
-    print("🎟 ScratchCard bookingCode = $bookingCode");
+    debugPrint("🎟 ScratchCard bookingCode = $bookingCode");
   }
 
   var revealed = false.obs;

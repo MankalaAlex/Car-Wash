@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:car_wash_customer_app/app/models/payment/saved_card_model.dart';
 import 'package:car_wash_customer_app/app/services/api_service.dart';
@@ -53,12 +54,12 @@ class PaymentService {
         "saved_card_id": savedCardId,
       };
 
-      print("========================================");
-      print("💳 PAYMENT CREATE REQUEST");
-      print("ENDPOINT: ${EndPoints.apiPaymentCreate}");
-      print("Pincode: $pincode | City: $city");
-      print("BODY: $requestBody");
-      print("========================================");
+      debugPrint("========================================");
+      debugPrint("💳 PAYMENT CREATE REQUEST");
+      debugPrint("ENDPOINT: ${EndPoints.apiPaymentCreate}");
+      debugPrint("Pincode: $pincode | City: $city");
+      debugPrint("BODY: $requestBody");
+      debugPrint("========================================");
 
       final response = await ApiService.post(
         EndPoints.apiPaymentCreate,
@@ -66,26 +67,26 @@ class PaymentService {
         requireAuthToken: true,
       );
 
-      print("========================================");
-      print("💳 PAYMENT CREATE RESPONSE");
-      print("Status: ${response.statusCode}");
-      print("Data: ${response.data}");
-      print("========================================");
+      debugPrint("========================================");
+      debugPrint("💳 PAYMENT CREATE RESPONSE");
+      debugPrint("Status: ${response.statusCode}");
+      debugPrint("Data: ${response.data}");
+      debugPrint("========================================");
 
       return Map<String, dynamic>.from(response.data);
     } on DioException catch (e) {
-      print("========================================");
-      print("❌ PAYMENT CREATE DIO ERROR");
-      print("Status: ${e.response?.statusCode}");
-      print("Response: ${e.response?.data}");
-      print("========================================");
+      debugPrint("========================================");
+      debugPrint("❌ PAYMENT CREATE DIO ERROR");
+      debugPrint("Status: ${e.response?.statusCode}");
+      debugPrint("Response: ${e.response?.data}");
+      debugPrint("========================================");
 
       throw Exception(
         "Payment create failed: "
         "${e.response?.statusCode} - ${e.response?.data}",
       );
     } catch (e) {
-      print("❌ PAYMENT CREATE ERROR: $e");
+      debugPrint("❌ PAYMENT CREATE ERROR: $e");
       throw Exception("Payment create failed: $e");
     }
   }
@@ -106,11 +107,11 @@ class PaymentService {
         requireAuthToken: true,
       );
 
-      print("========================================");
-      print("💳 SAVED CARDS RESPONSE");
-      print("Status: ${response.statusCode}");
-      print("Data: ${response.data}");
-      print("========================================");
+      debugPrint("========================================");
+      debugPrint("💳 SAVED CARDS RESPONSE");
+      debugPrint("Status: ${response.statusCode}");
+      debugPrint("Data: ${response.data}");
+      debugPrint("========================================");
 
       final data = response.data;
 
@@ -130,14 +131,14 @@ class PaymentService {
     } on DioException catch (e) {
       // A logged-out / expired session must not break checkout: the customer
       // can still pay by typing the card.
-      print(
+      debugPrint(
         "⚠️ SAVED CARDS ERROR: "
         "${e.response?.statusCode} - ${e.response?.data}",
       );
 
       return [];
     } catch (e) {
-      print("⚠️ SAVED CARDS ERROR: $e");
+      debugPrint("⚠️ SAVED CARDS ERROR: $e");
       return [];
     }
   }
@@ -153,25 +154,25 @@ class PaymentService {
         requireAuthToken: true,
       );
 
-      print("========================================");
-      print("🗑️ DELETE SAVED CARD");
-      print("Card ID: $cardId");
-      print("Status: ${response.statusCode}");
-      print("Data: ${response.data}");
-      print("========================================");
+      debugPrint("========================================");
+      debugPrint("🗑️ DELETE SAVED CARD");
+      debugPrint("Card ID: $cardId");
+      debugPrint("Status: ${response.statusCode}");
+      debugPrint("Data: ${response.data}");
+      debugPrint("========================================");
 
       final data = response.data;
 
       return data is Map && data["success"] == true;
     } on DioException catch (e) {
-      print(
+      debugPrint(
         "❌ DELETE SAVED CARD ERROR: "
         "${e.response?.statusCode} - ${e.response?.data}",
       );
 
       return false;
     } catch (e) {
-      print("❌ DELETE SAVED CARD ERROR: $e");
+      debugPrint("❌ DELETE SAVED CARD ERROR: $e");
       return false;
     }
   }
@@ -193,11 +194,11 @@ class PaymentService {
         requireAuthToken: true,
       );
 
-      print("========================================");
-      print("💳 PAYMENT METHODS RESPONSE");
-      print("Status: ${response.statusCode}");
-      print("Data: ${response.data}");
-      print("========================================");
+      debugPrint("========================================");
+      debugPrint("💳 PAYMENT METHODS RESPONSE");
+      debugPrint("Status: ${response.statusCode}");
+      debugPrint("Data: ${response.data}");
+      debugPrint("========================================");
 
       final data = response.data;
 
@@ -207,7 +208,7 @@ class PaymentService {
 
       throw Exception("Unexpected payment methods response: ${response.data}");
     } on DioException catch (e) {
-      print(
+      debugPrint(
         "❌ PAYMENT METHODS ERROR: "
         "${e.response?.statusCode} - ${e.response?.data}",
       );
@@ -269,12 +270,12 @@ class PaymentService {
         "address_label": addressLabel,
       };
 
-      print("========================================");
-      print("🍎 APPLE PAY CREATE REQUEST");
-      print("ENDPOINT: ${EndPoints.apiApplePayCreate}");
-      print("Pincode: $pincode | City: $city");
-      print("BODY: $requestBody");
-      print("========================================");
+      debugPrint("========================================");
+      debugPrint("🍎 APPLE PAY CREATE REQUEST");
+      debugPrint("ENDPOINT: ${EndPoints.apiApplePayCreate}");
+      debugPrint("Pincode: $pincode | City: $city");
+      debugPrint("BODY: $requestBody");
+      debugPrint("========================================");
 
       final response = await ApiService.post(
         EndPoints.apiApplePayCreate,
@@ -282,11 +283,11 @@ class PaymentService {
         requireAuthToken: true,
       );
 
-      print("========================================");
-      print("🍎 APPLE PAY CREATE RESPONSE");
-      print("Status: ${response.statusCode}");
-      print("Data: ${response.data}");
-      print("========================================");
+      debugPrint("========================================");
+      debugPrint("🍎 APPLE PAY CREATE RESPONSE");
+      debugPrint("Status: ${response.statusCode}");
+      debugPrint("Data: ${response.data}");
+      debugPrint("========================================");
 
       final data = response.data;
 
@@ -296,18 +297,18 @@ class PaymentService {
 
       throw Exception("Unexpected Apple Pay response: ${response.data}");
     } on DioException catch (e) {
-      print("========================================");
-      print("❌ APPLE PAY CREATE DIO ERROR");
-      print("Status: ${e.response?.statusCode}");
-      print("Response: ${e.response?.data}");
-      print("========================================");
+      debugPrint("========================================");
+      debugPrint("❌ APPLE PAY CREATE DIO ERROR");
+      debugPrint("Status: ${e.response?.statusCode}");
+      debugPrint("Response: ${e.response?.data}");
+      debugPrint("========================================");
 
       throw Exception(
         "Apple Pay create failed: "
         "${e.response?.statusCode} - ${e.response?.data}",
       );
     } catch (e) {
-      print("❌ APPLE PAY CREATE ERROR: $e");
+      debugPrint("❌ APPLE PAY CREATE ERROR: $e");
       throw Exception("Apple Pay create failed: $e");
     }
   }
@@ -340,12 +341,12 @@ class PaymentService {
         requireAuthToken: true,
       );
 
-      print("========================================");
-      print("💳 PAYMENT ATTEMPT STATUS");
-      print("Attempt ID: $paymentAttemptId");
-      print("Status: ${response.statusCode}");
-      print("Data: ${response.data}");
-      print("========================================");
+      debugPrint("========================================");
+      debugPrint("💳 PAYMENT ATTEMPT STATUS");
+      debugPrint("Attempt ID: $paymentAttemptId");
+      debugPrint("Status: ${response.statusCode}");
+      debugPrint("Data: ${response.data}");
+      debugPrint("========================================");
 
       if (response.data is Map<String, dynamic>) {
         return Map<String, dynamic>.from(response.data);
@@ -353,7 +354,7 @@ class PaymentService {
 
       return {};
     } catch (e) {
-      print("❌ Payment attempt status error: $e");
+      debugPrint("❌ Payment attempt status error: $e");
 
       throw Exception("Payment attempt status failed: $e");
     }

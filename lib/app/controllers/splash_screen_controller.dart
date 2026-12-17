@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../routes/app_routes.dart';
 import '../helpers/secure_store.dart';
 import '../helpers/shared_preferences.dart';
+import '../services/session_service.dart';
 
 class SplashScreenController extends GetxController {
   /// Hard safety net so the app can never stay stuck on the splash screen,
@@ -42,9 +43,18 @@ class SplashScreenController extends GetxController {
       token = null;
     }
 
-    final String targetRoute = (token != null && token.isNotEmpty)
-        ? Routes.dashboard
-        : Routes.langeSelection;
+    final String targetRoute;
+    if (token == null || token.isEmpty) {
+      // Fresh install / logged out: language onboarding, as before.
+      targetRoute = Routes.langeSelection;
+    } else if (SessionService.isExpired(token)) {
+      // The 30 day JWT is dead: drop the session up front so the app does not
+      // open on the dashboard with every request failing with 401.
+      await SessionService.clearSession();
+      targetRoute = Routes.login;
+    } else {
+      targetRoute = Routes.dashboard;
+    }
 
     // Never navigate before the splash animation has played to the end.
     await _waitForAnimation();

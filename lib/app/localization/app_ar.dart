@@ -13,6 +13,7 @@ const Map<String, String> arSA = {
   "signup_failed": "فشل التسجيل",
   "verify_otp": "التحقق من OTP",
   "enter_the_otp_sent_to_your_number": "أدخل رمز OTP المرسل إلى رقمك",
+  "change_number": "تغيير",
   "verify": "تحقق",
   "enter_valid_otp": "أدخل OTP صالح",
   "otp_expires_in": "ينتهي رمز OTP خلال",
@@ -70,6 +71,9 @@ const Map<String, String> arSA = {
   "logout": "تسجيل الخروج",
   "are_you_sure_you_want_to_logout": "هل أنت متأكد أنك تريد تسجيل الخروج؟",
   "add_vehicle": "إضافة مركبة",
+  "edit_vehicle": "تعديل المركبة",
+  "update_vehicle": "تحديث المركبة",
+  "delete_vehicle": "حذف المركبة",
   "save_vehicle": "حفظ المركبة",
   "vehicle_number": "رقم المركبة",
   "brand": "العلامة التجارية",
@@ -77,7 +81,11 @@ const Map<String, String> arSA = {
   "type_sedan_suv_etc": "النوع (سيدان، SUV، إلخ)",
   "this_vehicle_number_already_exists": "رقم المركبة هذا موجود بالفعل",
   "vehicle_added_successfully": "تمت إضافة المركبة بنجاح",
+  "vehicle_updated_successfully": "تم تحديث المركبة بنجاح",
+  "vehicle_deleted_successfully": "تم حذف المركبة بنجاح",
   "unable_to_add_vehicle": "تعذر إضافة المركبة",
+  "unable_to_update_vehicle": "تعذر تحديث المركبة",
+  "unable_to_delete_vehicle": "تعذر حذف المركبة",
   "search_an_area_or_address": "ابحث عن منطقة أو عنوان",
   "current_location": "الموقع الحالي",
   "order_will_be_delivered_here": "سيتم توصيل الطلب هنا",
@@ -601,4 +609,21 @@ const Map<String, String> arSA = {
   "review_from_office": "رسالة من فريقنا",
   "refund_rejected": "لم تتم الموافقة على استرداد المبلغ لهذا الحجز",
   "refund_decision_pending": "سيقرر فريقنا بشأن استرداد المبلغ",
+
+  // -------- "Book the same service N times in a row" reward bar --------
+  "your_reward_progress": "تقدمك في المكافأة",
+  "reward_progress_need_one": "حجز واحد إضافي للحصول على مكافأتك",
+  "reward_progress_need_many":
+      "{{count}} حجوزات إضافية للحصول على مكافأتك",
+  "reward_progress_again_one":
+      "تم الحصول على المكافأة \u2014 حجز واحد إضافي للحصول عليها مجدداً",
+  "reward_progress_again_many":
+      "تم الحصول على المكافأة \u2014 {{count}} حجوزات إضافية للحصول عليها مجدداً",
+
+  // -------- Reward details dialog --------
+  "reward_description_label": "الوصف",
+  "reward_discount_label": "الخصم",
+  "reward_progress_label": "التقدم",
+  "reward_earned_label": "مكتسبة",
+  "reward_got_it": "تم",
 };

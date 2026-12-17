@@ -466,7 +466,7 @@ class BookingHistoryDetailsView
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.12),
+                  color: statusColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -566,7 +566,6 @@ class BookingHistoryDetailsView
     final refund = (b.refundStatus ?? '').toUpperCase();
 
     final bool pending = state == 'REQUESTED';
-    final bool approved = state == 'APPROVED' || b.isCancelled;
     final bool rejected = state == 'REJECTED';
 
     final Color color = pending
@@ -877,75 +876,6 @@ Widget _detailRow(IconData icon, String title, String value) {
   );
 }
 
-// ================= IMAGES =================
-Widget _imageCard({required String title, required List<String> images}) {
-  if (images.isEmpty) {
-    return Text("no_images_available".tr);
-  }
-
-  final imageUrl = resolveMediaUrl(images.first);
-
-  return ClipRRect(
-    borderRadius: BorderRadius.circular(22),
-    child: Stack(
-      children: [
-        Image.network(
-          imageUrl,
-          height: 220,
-          width: double.infinity,
-          fit: BoxFit.cover,
-
-          // 🔥 SKELETON LOADING
-          loadingBuilder: (context, child, loadingProgress) {
-            if (loadingProgress == null) return child;
-
-            return const SkeletonBox(
-              width: double.infinity,
-              height: 220,
-              radius: 22,
-            );
-          },
-
-          // ❌ ERROR STATE
-          errorBuilder: (_, __, ___) {
-            return Container(
-              height: 220,
-              width: double.infinity,
-              color: Colors.grey.shade200,
-              alignment: Alignment.center,
-              child: const Icon(
-                Icons.broken_image,
-                size: 48,
-                color: Colors.grey,
-              ),
-            );
-          },
-        ),
-
-        // ===== TITLE CHIP =====
-        Positioned(
-          bottom: 12,
-          left: 12,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: title == "Before" ? Colors.black54 : Colors.orange,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              title,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
 Widget _mediaSection({
   required String title,
   required List<BookingImage> images,
@@ -991,7 +921,7 @@ Widget _mediaSection({
 
     final videoUrl = "${mediaOrigin()}/api/employee/bookings/stream/$fileName";
 
-    print("VIDEO URL: $videoUrl");
+    debugPrint("VIDEO URL: $videoUrl");
 
     mediaWidgets.add(
       VideoThumbnail(

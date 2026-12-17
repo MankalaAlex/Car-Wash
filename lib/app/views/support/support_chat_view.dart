@@ -105,7 +105,7 @@ class SupportChatView extends GetView<SupportChatController> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.secondaryLight.withOpacity(0.16),
+                  color: AppColors.secondaryLight.withValues(alpha: 0.16),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(

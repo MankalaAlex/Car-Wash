@@ -867,8 +867,7 @@ class Page2View extends GetView<DashboardController> {
                 final isReviewed = controller.isBookingReviewed(booking.id);
 
                 if (isReviewed) {
-                  final rating =
-                      controller.getBookingReviewRating(booking.id) ?? 0;
+                  final rating = controller.getBookingReviewRating(booking.id);
 
                   return Row(
                     children: [
@@ -1006,36 +1005,4 @@ class Page2View extends GetView<DashboardController> {
     });
   }
 
-  // ===================================================================
-  // COMMON ACTION BUTTON (unchanged)
-  // ===================================================================
-  Widget _actionButton(
-    IconData icon,
-    String label,
-    Color iconColor,
-    Color bgColor,
-  ) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, size: 18, color: iconColor),
-          const SizedBox(width: 8),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 14,
-              color: iconColor,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

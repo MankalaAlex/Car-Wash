@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:car_wash_customer_app/app/controllers/booking_flow/book_slot_controller.dart';
 import 'package:car_wash_customer_app/app/custome_widgets/riyal_amount.dart';
 import 'package:car_wash_customer_app/app/custome_widgets/saved_location_options_sheet.dart';
+import 'package:car_wash_customer_app/app/custome_widgets/vehicle_options_sheet.dart';
 import 'package:car_wash_customer_app/app/helpers/flutter_toast.dart';
 import 'package:car_wash_customer_app/app/models/booking%20slot/saved_location_model.dart';
 import 'package:car_wash_customer_app/app/models/offers/offer_coupon_model.dart';
@@ -139,10 +140,18 @@ class BookSlotView extends GetView<BookSlotController> {
                     ),
                   )
                 : Image.asset(
-                    controller.image,
+                    controller.image.isNotEmpty
+                        ? controller.image
+                        : "assets/carwash/car1.png",
                     height: 140,
                     width: double.infinity,
                     fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Image.asset(
+                      "assets/carwash/car1.png",
+                      height: 140,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                    ),
                   ),
           ),
           Padding(
@@ -233,14 +242,14 @@ class BookSlotView extends GetView<BookSlotController> {
             }
 
             final v = controller.customerVehicles[index];
+            final vehicle =
+                Map<String, dynamic>.from(v as Map<dynamic, dynamic>);
 
             return _buildVehicleCard(
               context,
-              vehicleName: [v["make"], v["model"]]
-                  .map((e) => (e ?? '').toString().trim())
-                  .where((e) => e.isNotEmpty)
-                  .join(' '),
-              plateNumber: v["vehicle_number"] ?? "",
+              vehicle: vehicle,
+              vehicleName: vehicleDisplayName(vehicle),
+              plateNumber: (vehicle["vehicle_number"] ?? "").toString(),
               imagePath: "assets/carwash/car1.png",
             );
           },
@@ -251,6 +260,7 @@ class BookSlotView extends GetView<BookSlotController> {
 
   Widget _buildVehicleCard(
     BuildContext context, {
+    required Map<String, dynamic> vehicle,
     required String vehicleName,
     required String plateNumber,
     required String imagePath,
@@ -278,28 +288,63 @@ class BookSlotView extends GetView<BookSlotController> {
               ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
+          child: Stack(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: AspectRatio(
-                  aspectRatio: 2.4, // same visual size as before
-                  child: Image.asset(imagePath, fit: BoxFit.cover),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: AspectRatio(
+                      aspectRatio: 2.4, // same visual size as before
+                      child: Image.asset(imagePath, fit: BoxFit.cover),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    vehicleName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
+                  Text(
+                    plateNumber,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+              Positioned(
+                top: 0,
+                right: 0,
+                child: Material(
+                  color: Colors.white.withValues(alpha: 0.9),
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => showVehicleOptionsSheet(
+                      vehicle: vehicle,
+                      onChanged: () {
+                        final wasSelected =
+                            controller.selectedVehicle.value == vehicleName;
+                        return controller.fetchCustomerVehicles(
+                          reselectVehicleId:
+                              wasSelected ? vehicle["id"] : null,
+                        );
+                      },
+                      onDelete: () => controller.deleteVehicle(vehicle),
+                    ),
+                    child: const Padding(
+                      padding: EdgeInsets.all(6),
+                      child: Icon(
+                        Icons.more_vert,
+                        color: Colors.black54,
+                        size: 22,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                vehicleName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-              ),
-              Text(
-                plateNumber,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
               ),
             ],
           ),
@@ -455,7 +500,7 @@ class BookSlotView extends GetView<BookSlotController> {
             : "$area · ${"slots_for_your_area".tr}",
         style: TextStyle(
           fontSize: 12.5,
-          color: AppColors.textDefaultLight.withOpacity(0.7),
+          color: AppColors.textDefaultLight.withValues(alpha: 0.7),
         ),
       );
     });

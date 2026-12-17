@@ -9,6 +9,34 @@ class LoginView extends GetView<LoginController> {
 
   @override
   Widget build(BuildContext context) {
+    final isArabic =
+        (Get.locale?.languageCode ?? 'en').toLowerCase().startsWith('ar');
+    Widget countryCodeIcon() => const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Padding(
+            padding: EdgeInsets.only(left: 12, right: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.phone,
+                  color: Colors.grey,
+                  size: 20,
+                ),
+                SizedBox(width: 6),
+                Text(
+                  "+966",
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.black,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -69,29 +97,13 @@ class LoginView extends GetView<LoginController> {
                     keyboardType: TextInputType.phone,
                     decoration: InputDecoration(
                       border: InputBorder.none,
-                      prefixIcon: const Padding(
-                        padding: EdgeInsets.only(left: 12, right: 6),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.phone,
-                              color: Colors.grey,
-                              size: 20,
-                            ),
-                            SizedBox(width: 6),
-                            Text(
-                              "+966",
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: Colors.black,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      prefixIcon: isArabic ? null : countryCodeIcon(),
+                      suffixIcon: isArabic ? countryCodeIcon() : null,
                       prefixIconConstraints: const BoxConstraints(
+                        minWidth: 0,
+                        minHeight: 0,
+                      ),
+                      suffixIconConstraints: const BoxConstraints(
                         minWidth: 0,
                         minHeight: 0,
                       ),

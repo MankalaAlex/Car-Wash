@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:car_wash_customer_app/app/controllers/booking_flow/features_list_controller.dart';
@@ -62,7 +63,7 @@ class OfferScreenController extends GetxController {
         Get.find<FeaturesListController>().applyServices(fresh);
       }
     } catch (e) {
-      print("❌ Failed to load services for the offer: $e");
+      debugPrint("❌ Failed to load services for the offer: $e");
     } finally {
       isLoadingServices.value = false;
     }

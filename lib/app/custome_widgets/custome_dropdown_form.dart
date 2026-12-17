@@ -57,16 +57,6 @@ class CustomeDropdownForm extends StatelessWidget {
     final customTheme = CustomTheme.of(context);
     final textTheme = Theme.of(context).textTheme;
 
-    // Add default empty item if items list is empty
-    final List<Map<String, dynamic>> finalItems = items.isEmpty
-        ? [
-            {"": "Select"},
-          ]
-        : List<Map<String, dynamic>>.from(items);
-
-    // Ensure the empty item is selected if no selectedKey is provided
-    // final String? finalSelectedKey = selectedKey ?? (items.isEmpty ? "" : null);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -76,7 +66,7 @@ class CustomeDropdownForm extends StatelessWidget {
             children: [
               //const SizedBox(width: 15),
               Text(
-                label ?? "",
+                label,
                 style: TextStyle(
                   color: customTheme.textDefault,
                   fontSize: textTheme.labelMedium?.fontSize,

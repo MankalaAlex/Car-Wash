@@ -335,7 +335,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
     /// A refreshed token MUST be re-sent to the backend, otherwise the server
     /// keeps pushing to a dead token and the customer silently gets nothing.
     FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
-      print("NEW TOKEN: $newToken");
+      debugPrint("NEW TOKEN: $newToken");
       fcmToken = newToken;
       await _sendFcmTokenToBackend(newToken);
       // A refreshed token starts with NO topic memberships: re-subscribe or the

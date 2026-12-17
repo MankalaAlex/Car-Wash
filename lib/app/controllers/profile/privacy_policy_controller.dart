@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:car_wash_customer_app/app/models/legal_document_model.dart';
 import 'package:car_wash_customer_app/app/repositories/auth/book_service/profile_repository.dart';
@@ -28,7 +29,7 @@ class PrivacyPolicyController extends GetxController {
             LegalDocumentModel.fromJson(Map<String, dynamic>.from(data));
       }
     } catch (e) {
-      print("❌ Error fetching Privacy Policy: $e");
+      debugPrint("❌ Error fetching Privacy Policy: $e");
     } finally {
       isLoading.value = false;
     }

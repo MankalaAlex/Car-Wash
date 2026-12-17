@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:car_wash_customer_app/app/controllers/booking_flow/features_list_controller.dart';
 import 'package:car_wash_customer_app/app/helpers/flutter_toast.dart';
+import 'package:car_wash_customer_app/app/helpers/helper_check_internet.dart';
 import 'package:car_wash_customer_app/app/helpers/shared_preferences.dart';
 import 'package:car_wash_customer_app/app/models/booking slot/services_model.dart';
 import 'package:car_wash_customer_app/app/models/booking slot/slot_dates_model.dart';
@@ -10,6 +13,7 @@ import 'package:car_wash_customer_app/app/models/booking slot/slot_times_model.d
 import 'package:car_wash_customer_app/app/models/booking slot/saved_location_model.dart';
 import 'package:car_wash_customer_app/app/models/offers/offer_coupon_model.dart';
 import 'package:car_wash_customer_app/app/repositories/auth/book_service/book_slot_repository.dart';
+import 'package:car_wash_customer_app/app/repositories/customers/address_repository.dart';
 import 'package:car_wash_customer_app/app/repositories/offers/offer_coupon_repository.dart';
 import 'package:car_wash_customer_app/app/routes/app_routes.dart';
 import 'package:car_wash_customer_app/app/services/api_service.dart';
@@ -175,10 +179,10 @@ class BookSlotController extends GetxController {
       selectedSlotId.value = 0;
       selectedSlotTime24h = "";
 
-      print("🟦 EDIT MODE ENABLED for $editBookingCode");
+      debugPrint("🟦 EDIT MODE ENABLED for $editBookingCode");
     }
 
-    image = data["image"] ?? "";
+    image = (data["image"] ?? "").toString().trim();
     name = data["name"] ?? "";
     description = data["description"] ?? "";
     price.value = data["price"].toString();
@@ -230,7 +234,7 @@ class BookSlotController extends GetxController {
         : const [];
 
     if (isOfferBooking) {
-      print(
+      debugPrint(
         "🎟️ Offer booking ($offerCouponCode) → days: $offerAllowedDays, "
         "slots: $offerAllowedStartTimes",
       );
@@ -358,9 +362,9 @@ class BookSlotController extends GetxController {
       vatAmount.value = match.vatAmount;
       totalAmountValue.value = match.totalAmount;
 
-      print("💰 Pricing refreshed → VAT ${match.vatPercentage}%");
+      debugPrint("💰 Pricing refreshed → VAT ${match.vatPercentage}%");
     } catch (e) {
-      print("❌ Failed to refresh pricing: $e");
+      debugPrint("❌ Failed to refresh pricing: $e");
     }
   }
 
@@ -383,7 +387,7 @@ class BookSlotController extends GetxController {
     customerName = await SharedPrefsHelper.getString("customerName");
     customerPhone = await SharedPrefsHelper.getString("customerPhone");
 
-    print("UUID Loaded: $customerUuid");
+    debugPrint("UUID Loaded: $customerUuid");
   }
 
   //-----------------------
@@ -445,12 +449,12 @@ class BookSlotController extends GetxController {
     final error = await applyCoupon(known ?? _offerCouponStub(code));
 
     if (error != null) {
-      print("❌ Offer coupon $code could not be applied: $error");
+      debugPrint("❌ Offer coupon $code could not be applied: $error");
       errorToast(error);
       return false;
     }
 
-    print("🎟️ Offer coupon $code applied automatically");
+    debugPrint("🎟️ Offer coupon $code applied automatically");
     return true;
   }
 
@@ -498,14 +502,22 @@ class BookSlotController extends GetxController {
     return [];
   }
 
-  Future<void> fetchCustomerVehicles() async {
+  static String vehicleNameOf(dynamic v) {
+    if (v is! Map) return '';
+    return [v["make"], v["model"]]
+        .map((e) => (e ?? '').toString().trim())
+        .where((e) => e.isNotEmpty)
+        .join(' ');
+  }
+
+  Future<void> fetchCustomerVehicles({dynamic reselectVehicleId}) async {
     try {
       if (customerUuid.isEmpty) {
-        print("❌ No customer UUID found");
+        debugPrint("❌ No customer UUID found");
         return;
       }
 
-      print("📌 Fetching vehicles for: $customerUuid");
+      debugPrint("📌 Fetching vehicles for: $customerUuid");
 
       final resp = await ApiService.get(
         "customer-vehicles/me",
@@ -513,16 +525,68 @@ class BookSlotController extends GetxController {
       );
 
       if (resp.statusCode == 200) {
-        print("📥 VEHICLES RESPONSE: ${resp.data}");
+        debugPrint("📥 VEHICLES RESPONSE: ${resp.data}");
 
         customerVehicles.value = _normalizeVehicleList(resp.data);
 
         if (customerVehicles.isEmpty) {
-          print("🚫 No vehicles found for this customer.");
+          debugPrint("🚫 No vehicles found for this customer.");
+        }
+
+        final selected = selectedVehicle.value;
+        if (reselectVehicleId != null) {
+          // The edited vehicle is still selected even if its name changed.
+          final updated = customerVehicles.firstWhereOrNull(
+            (v) =>
+                v is Map &&
+                v["id"]?.toString() == reselectVehicleId.toString(),
+          );
+          selectedVehicle.value =
+              updated == null ? null : vehicleNameOf(updated);
+        } else if (selected != null && selected.isNotEmpty) {
+          final stillExists = customerVehicles.any(
+            (v) => v is Map && vehicleNameOf(v) == selected,
+          );
+          if (!stillExists) selectedVehicle.value = null;
         }
       }
     } catch (e) {
-      print("❌ Vehicle fetch failed: $e");
+      debugPrint("❌ Vehicle fetch failed: $e");
+    }
+  }
+
+  Future<void> deleteVehicle(Map<String, dynamic> vehicle) async {
+    final id = vehicle["id"];
+    if (id == null) return;
+
+    try {
+      final response = await repository.deleteVehicle(id);
+
+      if (response.data is Map && response.data["success"] == true) {
+        final deletedName = vehicleNameOf(vehicle);
+        customerVehicles.removeWhere(
+          (v) => v is Map && v["id"]?.toString() == id.toString(),
+        );
+        if (selectedVehicle.value == deletedName) {
+          final stillExists = customerVehicles.any(
+            (v) => v is Map && vehicleNameOf(v) == deletedName,
+          );
+          if (!stillExists) selectedVehicle.value = null;
+        }
+        successToast("vehicle_deleted_successfully".tr);
+      } else {
+        errorToast("unable_to_delete_vehicle".tr);
+      }
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is Map && data["error"] is String) {
+        errorToast(data["error"] as String);
+      } else {
+        errorToast("unable_to_delete_vehicle".tr);
+      }
+    } catch (e) {
+      debugPrint("❌ Vehicle delete failed: $e");
+      errorToast("unable_to_delete_vehicle".tr);
     }
   }
 
@@ -589,7 +653,7 @@ class BookSlotController extends GetxController {
         updateSelectedDate(slotDates.first.date);
       }
     } catch (e) {
-      print("❌ Failed to load dates: $e");
+      debugPrint("❌ Failed to load dates: $e");
       slotDates.clear();
     } finally {
       isLoadingDates(false);
@@ -622,7 +686,7 @@ class BookSlotController extends GetxController {
           .where(_matchesOfferStartTime)
           .toList();
     } catch (e) {
-      print("❌ Failed to load time slots: $e");
+      debugPrint("❌ Failed to load time slots: $e");
     } finally {
       isLoadingTimes(false);
     }
@@ -651,27 +715,27 @@ class BookSlotController extends GetxController {
   // BOOK SLOT
   //-----------------------
   Future<void> bookSlot() async {
-    print("🚀 ENTERED BOOKSLOT");
+    debugPrint("🚀 ENTERED BOOKSLOT");
 
-    print("customerUuid = '$customerUuid'");
-    print("selectedVehicle = '${selectedVehicle.value}'");
-    print("selectedTimeSlot = '${selectedTimeSlot.value}'");
-    print("selectedSlotId = ${selectedSlotId.value}");
+    debugPrint("customerUuid = '$customerUuid'");
+    debugPrint("selectedVehicle = '${selectedVehicle.value}'");
+    debugPrint("selectedTimeSlot = '${selectedTimeSlot.value}'");
+    debugPrint("selectedSlotId = ${selectedSlotId.value}");
 
     if (customerUuid.isEmpty) {
-      print("❌ FAILED: Customer ID missing");
+      debugPrint("❌ FAILED: Customer ID missing");
       errorToast("customer_id_missing".tr);
       return;
     }
 
     if ((selectedVehicle.value ?? "").isEmpty) {
-      print("❌ FAILED: Vehicle not selected");
+      debugPrint("❌ FAILED: Vehicle not selected");
       errorToast("please_select_a_vehicle".tr);
       return;
     }
 
     if ((selectedTimeSlot.value ?? "").isEmpty) {
-      print("❌ FAILED: Time slot not selected");
+      debugPrint("❌ FAILED: Time slot not selected");
       errorToast("please_select_a_time_slot".tr);
       return;
     }
@@ -688,7 +752,7 @@ class BookSlotController extends GetxController {
       return;
     }
     if (selectedSlotId.value == 0) {
-      print("❌ FAILED: Slot ID = 0 (invalid)");
+      debugPrint("❌ FAILED: Slot ID = 0 (invalid)");
       errorToast("invalid_slot_selected".tr);
       return;
     }
@@ -712,7 +776,7 @@ class BookSlotController extends GetxController {
         "scheduled_at": buildScheduledAt(),
       };
 
-      print("📤 UPDATE BOOKING BODY → $updateBody");
+      debugPrint("📤 UPDATE BOOKING BODY → $updateBody");
 
       try {
         final resp = await repository.updateBooking(
@@ -740,14 +804,14 @@ class BookSlotController extends GetxController {
         errorToast(message ?? "failed_to_update_booking".tr);
         Get.back();
       } catch (e) {
-        print("❌ Update booking error: $e");
+        debugPrint("❌ Update booking error: $e");
         errorToast("failed_to_update_booking".tr);
       }
 
       return; // IMPORTANT
     }
 
-    print("✅ VALIDATION PASSED — Building body…");
+    debugPrint("✅ VALIDATION PASSED — Building body…");
 
     final double priceNumber = double.tryParse(price.value) ?? 0.0;
 
@@ -783,8 +847,8 @@ class BookSlotController extends GetxController {
       "address_label": location?.label,
     };
 
-    print("📤 FINAL BOOKING BODY → $body");
-    print("📤 PAYMENT DATA → $body");
+    debugPrint("📤 FINAL BOOKING BODY → $body");
+    debugPrint("📤 PAYMENT DATA → $body");
 
     Get.toNamed(
       Routes.payment,
@@ -923,7 +987,7 @@ class BookSlotController extends GetxController {
       selectedSavedLocation.value = updatedLocation;
       return resolvedPincode;
     } catch (e) {
-      print('Error resolving pincode for selected location: $e');
+      debugPrint('Error resolving pincode for selected location: $e');
       return null;
     }
   }
@@ -975,7 +1039,7 @@ class BookSlotController extends GetxController {
         }
         serviceAreaCity.value = (data['city'] ?? '').toString().trim();
         serviceAreaMatch.value = (data['match'] ?? '').toString().trim();
-        print(
+        debugPrint(
           '✅ Serviceable → match: ${data['match']}, source: ${data['pincode_source']}, pincode: ${data['pincode']}, city: ${data['city']}, zone: ${data['zone_id']}',
         );
         serviceabilityMessage.value = 'service_available_in_area'.tr;
@@ -1000,7 +1064,7 @@ class BookSlotController extends GetxController {
       serviceAreaMatch.value = '';
       serviceabilityMessage.value = 'unable_to_verify_service'.tr;
       await _applyServiceArea('', '');
-      print('Serviceability check failed: $e');
+      debugPrint('Serviceability check failed: $e');
     } finally {
       isCheckingServiceability.value = false;
     }
@@ -1147,10 +1211,10 @@ class BookSlotController extends GetxController {
         availableCoupons.clear();
       }
 
-      print("🎟️ Available coupons: ${availableCoupons.length}");
+      debugPrint("🎟️ Available coupons: ${availableCoupons.length}");
     } catch (e) {
       availableCoupons.clear();
-      print("❌ Failed to load coupons: $e");
+      debugPrint("❌ Failed to load coupons: $e");
     } finally {
       isLoadingCoupons.value = false;
     }
@@ -1185,7 +1249,7 @@ class BookSlotController extends GetxController {
         _offerCouponOptedOut = true;
       }
 
-      print(
+      debugPrint(
         "🎟️ Coupon ${coupon.code} applied: -$couponDiscountAmount → $totalAmount",
       );
 
@@ -1197,7 +1261,7 @@ class BookSlotController extends GetxController {
           ? message
           : "coupon_not_valid".tr;
     } catch (e) {
-      print("❌ Apply coupon error: $e");
+      debugPrint("❌ Apply coupon error: $e");
       return "coupon_not_valid".tr;
     }
   }
@@ -1229,7 +1293,11 @@ class BookSlotController extends GetxController {
     // address is really written).
     await _saveSavedLocations();
 
-    print('✅ Location saved: ${location.label} - ${location.address}');
+    // The local cache is enough to keep working offline; the server copy is
+    // what brings the address back after a logout or on a new phone.
+    await _pushAddressToServer(location, created: true);
+
+    debugPrint('✅ Location saved: ${location.label} - ${location.address}');
   }
 
   /// Update an existing saved location
@@ -1251,7 +1319,9 @@ class BookSlotController extends GetxController {
       // address is really written).
       await _saveSavedLocations();
 
-      print(
+      await _pushAddressToServer(newLocation, created: false);
+
+      debugPrint(
         '✏️ Location updated: ${newLocation.label} - ${newLocation.address}',
       );
     }
@@ -1278,43 +1348,202 @@ class BookSlotController extends GetxController {
     }
 
     await saveSavedLocations();
+    await _deleteAddressOnServer(location.id);
   }
 
-  /// Load saved locations from SharedPreferences
+  // ===== SAVED ADDRESSES: LOCAL CACHE + SERVER SYNC =====
+
+  /// Old global key, kept so addresses saved by a previous build are migrated
+  /// to the server instead of being dropped.
+  static const String _legacyLocationsKey = "savedLocations";
+
+  final AddressRepository addressRepository = AddressRepository();
+
+  /// Customer the loaded list belongs to. Captured on load so a sync that
+  /// finishes after a logout can never write into another account's cache.
+  String _addressOwnerUuid = "";
+
+  /// Per customer, so two accounts on one phone never see each other's addresses
+  /// and so a logout (which keeps this key) does not wipe the list.
+  static String _locationsKeyFor(String customerUuid) => customerUuid.isEmpty
+      ? _legacyLocationsKey
+      : "${_legacyLocationsKey}_$customerUuid";
+
+  Future<String> _customerUuid() => SharedPrefsHelper.getString("customerUuid");
+
+  /// Owner of the in-memory list; falls back to the session when a list was
+  /// added before this screen was ever loaded.
+  Future<String> _addressOwner() async =>
+      _addressOwnerUuid.isNotEmpty ? _addressOwnerUuid : _customerUuid();
+
+  /// Load saved locations from the local cache, then refresh from the server.
   Future<void> loadSavedLocations() async {
+    final customerUuid = await _customerUuid();
+    _addressOwnerUuid = customerUuid;
+    final key = _locationsKeyFor(customerUuid);
+
     try {
-      String? locationsJson = await SharedPrefsHelper.getString(
-        "savedLocations",
-      );
+      String locationsJson = await SharedPrefsHelper.getString(key);
+
+      if (locationsJson.isEmpty && key != _legacyLocationsKey) {
+        // First launch after the addresses moved to the server.
+        locationsJson = await SharedPrefsHelper.getString(_legacyLocationsKey);
+      }
+
       if (locationsJson.isNotEmpty) {
         final List<dynamic> jsonList = jsonDecode(locationsJson);
         savedLocations.value = jsonList
             .map((json) => SavedLocation.fromJson(json as Map<String, dynamic>))
             .toList();
-        if (savedLocations.isNotEmpty) {
-          selectedSavedLocation.value = savedLocations.first;
-          selectedAddress.value = savedLocations.first.label;
-          refreshServiceabilityForSelectedLocation();
-        }
-        print(
+        _selectValidLocation();
+        debugPrint(
           '📍 Loaded ${savedLocations.length} saved locations from storage',
         );
       }
     } catch (e) {
-      print('Error loading saved locations: $e');
+      debugPrint('Error loading saved locations: $e');
+    }
+
+    // The server copy is authoritative. Refreshing in the background keeps the
+    // screen instant while still restoring the list after a logout/re-install.
+    unawaited(_syncLocationsFromServer(customerUuid));
+  }
+
+  /// Fetches the addresses stored on the server; on the first sync it uploads
+  /// the ones that only exist on this phone.
+  Future<void> _syncLocationsFromServer(String customerUuid) async {
+    // Offline: the local cache is enough, and the sync must not interrupt the
+    // customer with a "no internet" popup.
+    if (customerUuid.isEmpty || !await isInternet()) return;
+
+    try {
+      final response = await addressRepository.getMyAddresses();
+      final serverLocations = _parseAddressList(response.data);
+
+      if (serverLocations.isEmpty && savedLocations.isNotEmpty) {
+        for (final location in savedLocations.toList()) {
+          try {
+            await addressRepository.saveAddress(location);
+          } catch (e) {
+            debugPrint('Could not upload saved address: $e');
+          }
+        }
+        await _saveSavedLocations();
+        await SharedPrefsHelper.remove(_legacyLocationsKey);
+        return;
+      }
+
+      savedLocations.value = serverLocations;
+      await _saveSavedLocations();
+      await SharedPrefsHelper.remove(_legacyLocationsKey);
+      _selectValidLocation();
+      debugPrint('📍 Synced ${savedLocations.length} saved locations from server');
+    } catch (e) {
+      // Offline or server unreachable: the local cache stays in charge.
+      debugPrint('Address sync failed: $e');
     }
   }
 
-  /// Save locations to SharedPreferences
+  List<SavedLocation> _parseAddressList(dynamic data) {
+    final List<dynamic>? raw = data is List
+        ? data
+        : (data is Map && data['addresses'] is List
+            ? data['addresses'] as List
+            : null);
+    if (raw == null) return [];
+
+    return raw
+        .whereType<Map>()
+        .map((json) => SavedLocation.fromServerJson(
+              Map<String, dynamic>.from(json),
+            ))
+        .toList();
+  }
+
+  Future<void> _pushAddressToServer(
+    SavedLocation location, {
+    required bool created,
+  }) async {
+    if (!await isInternet()) return;
+
+    try {
+      if (created) {
+        await addressRepository.saveAddress(location);
+        return;
+      }
+
+      try {
+        await addressRepository.updateAddress(location);
+      } on DioException catch (e) {
+        // The row never reached the server (e.g. saved before the sync
+        // existed): POST is an upsert, so it recreates it.
+        if (e.response?.statusCode == 404) {
+          await addressRepository.saveAddress(location);
+        } else {
+          rethrow;
+        }
+      }
+    } catch (e) {
+      debugPrint('Could not sync saved address to server: $e');
+    }
+  }
+
+  Future<void> _deleteAddressOnServer(String id) async {
+    if (!await isInternet()) return;
+
+    try {
+      await addressRepository.deleteAddress(id);
+    } on DioException catch (e) {
+      // Already gone on the server — nothing to do.
+      if (e.response?.statusCode != 404) {
+        debugPrint('Could not delete saved address on server: $e');
+      }
+    } catch (e) {
+      debugPrint('Could not delete saved address on server: $e');
+    }
+  }
+
+  /// Keeps the current selection when it still exists, otherwise falls back to
+  /// the first address (clearing the pickers when the list is empty).
+  void _selectValidLocation() {
+    if (savedLocations.isEmpty) {
+      selectedSavedLocation.value = null;
+      selectedAddress.value = null;
+      return;
+    }
+
+    final currentId = selectedSavedLocation.value?.id;
+    final current = currentId == null ? null : _findLocationById(currentId);
+
+    if (current != null) {
+      selectedSavedLocation.value = current;
+      selectedAddress.value = current.label;
+      return;
+    }
+
+    selectedSavedLocation.value = savedLocations.first;
+    selectedAddress.value = savedLocations.first.label;
+    refreshServiceabilityForSelectedLocation();
+  }
+
+  SavedLocation? _findLocationById(String id) {
+    for (final location in savedLocations) {
+      if (location.id == id) return location;
+    }
+    return null;
+  }
+
+  /// Save locations to SharedPreferences (per customer)
   Future<void> saveSavedLocations() async {
     try {
+      final key = _locationsKeyFor(await _addressOwner());
       final locationsJson = jsonEncode(
         savedLocations.map((loc) => loc.toJson()).toList(),
       );
-      await SharedPrefsHelper.setString("savedLocations", locationsJson);
-      print('💾 Saved locations to storage');
+      await SharedPrefsHelper.setString(key, locationsJson);
+      debugPrint('💾 Saved locations to storage');
     } catch (e) {
-      print('Error saving locations: $e');
+      debugPrint('Error saving locations: $e');
     }
   }
 
@@ -1336,7 +1565,7 @@ class BookSlotController extends GetxController {
         successToast('location_saved'.tr);
       }
     } catch (e) {
-      print("Location picker error: $e");
+      debugPrint("Location picker error: $e");
       errorToast('error_selecting_location'.tr);
     }
   }
@@ -1381,7 +1610,7 @@ class BookSlotController extends GetxController {
     selectedSavedLocation.value = location;
     selectedAddress.value = address;
     refreshServiceabilityForSelectedLocation();
-    print('📍 Selected location: $address ($latitude, $longitude)');
+    debugPrint('📍 Selected location: $address ($latitude, $longitude)');
   }
 
   /// Get saved locations for display

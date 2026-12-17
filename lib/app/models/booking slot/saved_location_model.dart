@@ -51,6 +51,42 @@ class SavedLocation {
     );
   }
 
+  /// Row returned by `/customer-addresses` (snake_case).
+  factory SavedLocation.fromServerJson(Map<String, dynamic> json) {
+    return SavedLocation(
+      id: (json['id'] ?? '').toString(),
+      label: (json['label'] ?? 'Other').toString(),
+      address: (json['address'] ?? '').toString(),
+      latitude: _asDouble(json['latitude']),
+      longitude: _asDouble(json['longitude']),
+      houseNo: (json['house_no'] ?? '').toString(),
+      landmark: json['landmark']?.toString(),
+      phoneNumber: (json['phone_number'] ?? '').toString(),
+      pincode: json['pincode']?.toString(),
+    );
+  }
+
+  /// Payload for `/customer-addresses` (snake_case, id kept so an address
+  /// created offline keeps the same id on the server).
+  Map<String, dynamic> toServerJson() {
+    return {
+      'id': id,
+      'label': label,
+      'address': address,
+      'latitude': latitude,
+      'longitude': longitude,
+      'house_no': houseNo,
+      'landmark': landmark,
+      'phone_number': phoneNumber,
+      'pincode': pincode,
+    };
+  }
+
+  static double _asDouble(dynamic value) {
+    if (value is num) return value.toDouble();
+    return double.tryParse(value?.toString() ?? '') ?? 0.0;
+  }
+
   // Copy with method for updates
   SavedLocation copyWith({
     String? id,

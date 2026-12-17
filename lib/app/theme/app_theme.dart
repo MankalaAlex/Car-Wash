@@ -32,6 +32,15 @@ class AppColors {
   static const Color successLight = Color(0xFF4CAF50);
   static const Color warningLight = Color(0xFFFFC107);
 
+  // Reward progress pill
+  static const Color rewardGreen = Color(0xFF159941);
+  static const Color rewardGreenSoft = Color(0xFFD7FBE3);
+  static const Color rewardBrown = Color(0xFF712813);
+  static const Color rewardBrownSoft = Color(0xFFFFF1E2);
+  static const Color rewardPillBg = Color(0xFFF6F7F9);
+  static const Color rewardText = Color(0xFF191B1E);
+  static const Color rewardSubText = Color(0xFF36383B);
+
   // Dark Mode Colors
   // static const Color primaryDark = Color(0xFFA32C2C);
   // static const Color secondaryDark = Color(0xFFF66834);

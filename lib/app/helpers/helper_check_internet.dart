@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 
 Future<bool> isInternet() async {
@@ -6,14 +7,14 @@ Future<bool> isInternet() async {
     final ConnectivityResult result = resultList.first;
 
     if (result == ConnectivityResult.none) {
-      print("No internet connection. Please check your connection.");
+      debugPrint("No internet connection. Please check your connection.");
       return false;
     } else {
-      print("Internet connection is available.");
+      debugPrint("Internet connection is available.");
       return true;
     }
   } catch (e) {
-    print("Error checking internet connectivity: ${e.toString()}");
+    debugPrint("Error checking internet connectivity: ${e.toString()}");
     return false;
   }
 }

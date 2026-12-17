@@ -225,9 +225,6 @@ class TractTechnicianView extends GetView<TrackTechnicianController> {
 
     bool completed = status == "COMPLETED";
 
-    Color active = Colors.orange;
-    Color inactive = Colors.grey.shade400;
-
     return Row(
       children: [
         // ===== ASSIGNED =====

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'package:car_wash_customer_app/app/custome_widgets/riyal_amount.dart';
+import 'package:car_wash_customer_app/app/custome_widgets/skeleton_network_image.dart';
 import 'package:car_wash_customer_app/app/helpers/media_url.dart';
 import 'package:car_wash_customer_app/app/models/offers_model.dart';
 import 'package:car_wash_customer_app/app/routes/app_routes.dart';
@@ -66,9 +67,10 @@ class OfferBanner extends StatelessWidget {
             alignment: Alignment.center,
             child: const Icon(Icons.local_offer, size: 54, color: Colors.white),
           )
-        : Image.network(
-            imageUrl,
+        : SkeletonNetworkImage(
+            url: imageUrl,
             fit: fit,
+            radius: 18,
             errorBuilder: (context, error, stackTrace) => Container(
               color: const Color(0xFFFFF4E5),
               alignment: Alignment.center,

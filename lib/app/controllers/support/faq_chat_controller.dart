@@ -98,7 +98,7 @@ class FaqChatController extends GetxController {
     try {
       _questions = await _repository.fetchQuestions(category.id);
     } catch (e) {
-      print("❌ Guided help questions failed: $e");
+      debugPrint("❌ Guided help questions failed: $e");
       errorMessage.value = SupportRepository.errorMessage(
         e,
         'unable_to_load_help_center'.tr,
@@ -175,7 +175,7 @@ class FaqChatController extends GetxController {
     try {
       detail = await _repository.fetchQuestion(question.id) ?? question;
     } catch (e) {
-      print("❌ Guided help answer failed: $e");
+      debugPrint("❌ Guided help answer failed: $e");
     }
 
     isBotTyping.value = false;
@@ -351,7 +351,7 @@ class FaqChatController extends GetxController {
       await _repository.sendFaqFeedback(questionId, helpful);
     } catch (e) {
       // Feedback is best-effort.
-      print("⚠️ Guided help feedback failed: $e");
+      debugPrint("⚠️ Guided help feedback failed: $e");
     }
   }
 
@@ -369,7 +369,7 @@ class FaqChatController extends GetxController {
 
     final target = allowed[route];
     if (target == null) {
-      print("⚠️ Unsupported screen_route: $route");
+      debugPrint("⚠️ Unsupported screen_route: $route");
       return;
     }
 

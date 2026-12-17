@@ -23,6 +23,17 @@ class CouponRepository {
       params: {'coupon_code': couponCode},
     );
   }
+
+  /// `GET /api/coupons/streak-progress` — authenticated.
+  ///
+  /// Progress towards "book the same service N times in a row" rewards, used by
+  /// the home-screen progress bar.
+  Future<Response> fetchStreakProgress() async {
+    return await ApiService.get(
+      EndPoints.apiGetStreakProgress,
+      requireAuthToken: true,
+    );
+  }
 }
 
 /// Maps a coupon request failure to the localization key the UI should show.

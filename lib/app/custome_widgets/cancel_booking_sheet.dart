@@ -239,18 +239,24 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
           style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
         ),
         const SizedBox(height: 8),
-        ..._reasons.map(
-          (reason) => RadioListTile<String>(
-            value: reason["code"]?.toString() ?? "",
-            groupValue: _selectedReason,
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            activeColor: const Color(0xFF1E88E5),
-            title: Text(
-              _reasonLabel(reason),
-              style: const TextStyle(fontSize: 14),
-            ),
-            onChanged: (value) => setState(() => _selectedReason = value),
+        RadioGroup<String>(
+          groupValue: _selectedReason,
+          onChanged: (value) => setState(() => _selectedReason = value),
+          child: Column(
+            children: _reasons
+                .map(
+                  (reason) => RadioListTile<String>(
+                    value: reason["code"]?.toString() ?? "",
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    activeColor: const Color(0xFF1E88E5),
+                    title: Text(
+                      _reasonLabel(reason),
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                  ),
+                )
+                .toList(),
           ),
         ),
 

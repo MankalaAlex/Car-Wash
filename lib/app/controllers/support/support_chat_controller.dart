@@ -117,7 +117,7 @@ class SupportChatController extends GetxController {
           active = await _repository.getActiveConversation();
         } catch (e) {
           // 404 simply means "no conversation yet" on some builds.
-          print("ℹ️ No active support conversation: $e");
+          debugPrint("ℹ️ No active support conversation: $e");
         }
 
         active ??= await _repository.startConversation(
@@ -149,7 +149,7 @@ class SupportChatController extends GetxController {
 
       _scrollToBottom();
     } catch (e) {
-      print("❌ Support chat failed to start: $e");
+      debugPrint("❌ Support chat failed to start: $e");
       errorMessage.value = SupportRepository.errorMessage(
         e,
         'support_chat_unavailable'.tr,
@@ -203,7 +203,7 @@ class SupportChatController extends GetxController {
       isLoadingMore.value = true;
       await _loadMessages();
     } catch (e) {
-      print("❌ Loading older support messages failed: $e");
+      debugPrint("❌ Loading older support messages failed: $e");
     } finally {
       isLoadingMore.value = false;
     }
@@ -293,7 +293,7 @@ class SupportChatController extends GetxController {
         saved.copyWith(status: SupportMessageStatus.sent),
       );
     } catch (e) {
-      print("❌ Sending support message failed: $e");
+      debugPrint("❌ Sending support message failed: $e");
 
       _replaceMessage(
         pending.clientMessageId ?? pending.id,
@@ -331,7 +331,7 @@ class SupportChatController extends GetxController {
     try {
       await _repository.markRead(conversationId);
     } catch (e) {
-      print("⚠️ Marking support messages read failed: $e");
+      debugPrint("⚠️ Marking support messages read failed: $e");
     }
   }
 
@@ -411,7 +411,7 @@ class SupportChatController extends GetxController {
 
       _socket = Get.find<SocketService>();
     } catch (e) {
-      print("⚠️ SocketService not available — support chat will poll only");
+      debugPrint("⚠️ SocketService not available — support chat will poll only");
       _socket = null;
       return;
     }
@@ -536,7 +536,7 @@ class SupportChatController extends GetxController {
               booking: active.booking ?? current.booking,
             );
     } catch (e) {
-      print("⚠️ Refreshing support conversation failed: $e");
+      debugPrint("⚠️ Refreshing support conversation failed: $e");
     }
   }
 
@@ -584,7 +584,7 @@ class SupportChatController extends GetxController {
         _markRead();
       }
     } catch (e) {
-      print("⚠️ Support chat polling failed: $e");
+      debugPrint("⚠️ Support chat polling failed: $e");
     }
   }
 

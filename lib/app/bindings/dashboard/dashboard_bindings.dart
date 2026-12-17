@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import 'package:car_wash_customer_app/app/controllers/booking_flow/features_list_controller.dart';
 import 'package:car_wash_customer_app/app/controllers/dashboard/dashboard_controller.dart';
+import 'package:car_wash_customer_app/app/controllers/dashboard/reward_progress_controller.dart';
 import 'package:car_wash_customer_app/app/controllers/profile/offers_controller.dart';
 import 'package:car_wash_customer_app/app/services/socket_service.dart';
 
@@ -10,6 +11,8 @@ class DashboardBindings extends Bindings {
     // Initialize SocketService once
     Get.put<SocketService>(SocketService());
 
+    // Registered before DashboardController, which looks it up on creation.
+    Get.lazyPut<RewardProgressController>(() => RewardProgressController());
     Get.lazyPut<DashboardController>(() => DashboardController());
     Get.lazyPut<OffersController>(() => OffersController());
     Get.lazyPut<FeaturesListController>(() => FeaturesListController());

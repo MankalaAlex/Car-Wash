@@ -38,9 +38,17 @@ class EndPoints {
   static const apiGetbookinghistory = 'bookings/history';
   static const apiGetvehicles = 'customer-vehicles';
 
+  //saved addresses (server copy; the app keeps a local cache too)
+  static const apiCustomerAddresses = 'customer-addresses';
+  static const apiGetMyAddresses = 'customer-addresses/me';
+
   //coupons (customer is view-only; coupons are redeemed by the partner app)
   static const apiGetMyCoupons = 'coupons/my';
   static const apigetcoupondetails = 'coupons/details';
+
+  /// Progress towards a "book the same service N times in a row" reward.
+  /// Drives the home-screen progress bar.
+  static const apiGetStreakProgress = 'coupons/streak-progress';
 
   static const apiPostLogOut = 'auth/logout';
 

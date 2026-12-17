@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
 import '../../helpers/flutter_toast.dart';
@@ -39,7 +40,7 @@ class HelpCenterController extends GetxController {
         isUsingFallback.value = false;
       }
     } catch (e) {
-      print("❌ Help Center categories failed: $e");
+      debugPrint("❌ Help Center categories failed: $e");
       _useFallback();
 
       final message = SupportRepository.errorMessage(

@@ -133,8 +133,10 @@ class CouponsListView extends GetView<CouponsListController> {
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.secondaryLight,
                 foregroundColor: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 28,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -198,7 +200,7 @@ class CouponsListView extends GetView<CouponsListController> {
   }
 
   Widget _buildCouponCard(CouponsListModel coupon, {required bool isUsable}) {
-    final eligible = coupon.eligibleServicesLabel;
+    final eligible = coupon.usableServicesLabel;
     final expiry = coupon.expiresAt;
 
     return Container(
@@ -303,10 +305,7 @@ class CouponsListView extends GetView<CouponsListController> {
                     "${"eligible_services".tr}: $eligible",
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.black54,
-                    ),
+                    style: const TextStyle(fontSize: 12, color: Colors.black54),
                   ),
                 ),
               ],
@@ -324,10 +323,7 @@ class CouponsListView extends GetView<CouponsListController> {
                 Text(
                   "${"valid_till".tr} "
                   "${DateFormat('dd MMM yyyy').format(expiry.toLocal())}",
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Colors.black54,
-                  ),
+                  style: const TextStyle(fontSize: 12, color: Colors.black54),
                 ),
             ],
           ),
@@ -344,8 +340,9 @@ class CouponsListView extends GetView<CouponsListController> {
                 );
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor:
-                    isUsable ? AppColors.secondaryLight : Colors.grey.shade300,
+                backgroundColor: isUsable
+                    ? AppColors.secondaryLight
+                    : Colors.grey.shade300,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -407,10 +404,7 @@ class _RewardsBanner extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFFFB347),
-            Color(0xFFFFCC33),
-          ],
+          colors: [Color(0xFFFFB347), Color(0xFFFFCC33)],
         ),
       ),
       padding: const EdgeInsets.all(24),

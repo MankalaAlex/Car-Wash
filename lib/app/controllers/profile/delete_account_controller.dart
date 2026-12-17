@@ -3,11 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:car_wash_customer_app/app/helpers/api_error_helper.dart';
 import 'package:car_wash_customer_app/app/helpers/flutter_toast.dart';
-import 'package:car_wash_customer_app/app/helpers/secure_store.dart';
-import 'package:car_wash_customer_app/app/helpers/shared_preferences.dart';
 import 'package:car_wash_customer_app/app/repositories/auth/auth_repository.dart';
 import 'package:car_wash_customer_app/app/routes/app_routes.dart';
 import 'package:car_wash_customer_app/app/services/socket_service.dart';
+import 'package:car_wash_customer_app/app/services/session_service.dart';
 
 /// Controller for the "Delete Account" screen.
 ///
@@ -107,19 +106,15 @@ class DeleteAccountController extends GetxController {
     try {
       await Get.find<SocketService>().disconnect();
     } catch (e) {
-      print('⚠️ Socket disconnect error during account deletion: $e');
+      debugPrint('⚠️ Socket disconnect error during account deletion: $e');
     }
 
     try {
-      await SharedPrefsHelper.clearAll();
+      // The account is gone on the server: drop its cached addresses too, not
+      // just the token/profile.
+      await SessionService.clearSessionAndDeviceData();
     } catch (e) {
-      print('⚠️ SharedPreferences clear error during account deletion: $e');
-    }
-
-    try {
-      await FlutterSecureStore().deleteAllData();
-    } catch (e) {
-      print('⚠️ Secure storage clear error during account deletion: $e');
+      debugPrint('⚠️ Local data clear error during account deletion: $e');
     }
   }
 }

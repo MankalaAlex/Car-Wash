@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:car_wash_customer_app/app/controllers/booking_flow/book_slot_controller.dart';
 import 'package:car_wash_customer_app/app/helpers/flutter_toast.dart';
 import 'package:car_wash_customer_app/app/routes/app_routes.dart';
@@ -182,18 +183,18 @@ class PaymentController extends GetxController {
     // UI
     image = args["image"]?.toString() ?? "";
 
-    print("========================================");
-    print("💳 PAYMENT SCREEN ARGUMENTS");
-    print("Customer: $customerId");
-    print("Customer Name: $customerName");
-    print("Vehicle: $vehicle");
-    print("Service ID: $serviceId");
-    print("Service: $serviceName");
-    print("Slot: $slotId");
-    print("Scheduled: $scheduledAt");
-    print("Amount: $amount");
-    print("Breakdown: subtotal=$subtotal vat=$vatPercentage% ($vatAmount)");
-    print("========================================");
+    debugPrint("========================================");
+    debugPrint("💳 PAYMENT SCREEN ARGUMENTS");
+    debugPrint("Customer: $customerId");
+    debugPrint("Customer Name: $customerName");
+    debugPrint("Vehicle: $vehicle");
+    debugPrint("Service ID: $serviceId");
+    debugPrint("Service: $serviceName");
+    debugPrint("Slot: $slotId");
+    debugPrint("Scheduled: $scheduledAt");
+    debugPrint("Amount: $amount");
+    debugPrint("Breakdown: subtotal=$subtotal vat=$vatPercentage% ($vatAmount)");
+    debugPrint("========================================");
   }
 
   /// Opens the payment method chooser. No payment attempt is created here —
@@ -226,7 +227,7 @@ class PaymentController extends GetxController {
     if (outcome == CardChargeOutcome.failed ||
         outcome == CardChargeOutcome.savedCardRejected) {
       // payWithCard already showed the reason; stay on this screen.
-      print("⚠️ Free booking could not be confirmed");
+      debugPrint("⚠️ Free booking could not be confirmed");
     }
   }
 
@@ -237,7 +238,7 @@ class PaymentController extends GetxController {
       final bookSlot = Get.find<BookSlotController>();
       bookSlot.refreshSelectedDateSlots();
     } catch (e) {
-      print("⚠️ Could not refresh slots: $e");
+      debugPrint("⚠️ Could not refresh slots: $e");
     }
 
     Get.until(
@@ -259,16 +260,16 @@ class PaymentController extends GetxController {
     try {
       isLoading.value = true;
 
-      print("========================================");
-      print("💳 PAY WITH CARD");
-      print("Customer: $customerId");
-      print("Vehicle: $vehicle");
-      print("Service: $serviceName");
-      print("Slot: $slotId");
-      print("Amount: $amount");
-      print("Save card: $saveCard");
-      print("Saved card id: $savedCardId");
-      print("========================================");
+      debugPrint("========================================");
+      debugPrint("💳 PAY WITH CARD");
+      debugPrint("Customer: $customerId");
+      debugPrint("Vehicle: $vehicle");
+      debugPrint("Service: $serviceName");
+      debugPrint("Slot: $slotId");
+      debugPrint("Amount: $amount");
+      debugPrint("Save card: $saveCard");
+      debugPrint("Saved card id: $savedCardId");
+      debugPrint("========================================");
 
       final response = await _service.createPayment(
         customerId: customerId,
@@ -293,17 +294,17 @@ class PaymentController extends GetxController {
         couponCode: couponCode,
       );
 
-      print("========================================");
-      print("💳 CREATE PAYMENT RESPONSE");
-      print("$response");
-      print("========================================");
+      debugPrint("========================================");
+      debugPrint("💳 CREATE PAYMENT RESPONSE");
+      debugPrint("$response");
+      debugPrint("========================================");
 
       paymentAttemptId = response["payment_attempt_id"]?.toString() ?? "";
 
       bookingReference = response["booking_reference"]?.toString() ?? "";
 
       if (response["success"] != true) {
-        print("❌ Payment API returned success=false");
+        debugPrint("❌ Payment API returned success=false");
 
         final errorCode = response["error"]?.toString() ?? "";
         final serverMessage = response["message"]?.toString();
@@ -344,7 +345,7 @@ class PaymentController extends GetxController {
       }
 
       if (paymentAttemptId.isEmpty) {
-        print("❌ Payment attempt ID missing from backend response");
+        debugPrint("❌ Payment attempt ID missing from backend response");
 
         errorToast("payment_init_failed".tr);
 
@@ -361,7 +362,7 @@ class PaymentController extends GetxController {
       }
 
       if (paymentStatus == "PENDING") {
-        print("⌛ Saved card charge is still pending");
+        debugPrint("⌛ Saved card charge is still pending");
 
         errorToast("payment_processing".tr);
 
@@ -372,7 +373,7 @@ class PaymentController extends GetxController {
       // or the seat was taken while paying. Never let that fall through to
       // "payment URL is empty".
       if (paymentStatus == "FAILED") {
-        print("❌ Saved card charge was declined");
+        debugPrint("❌ Saved card charge was declined");
 
         errorToast(response["message"]?.toString() ?? "payment_failed".tr);
 
@@ -380,7 +381,7 @@ class PaymentController extends GetxController {
       }
 
       if (paymentStatus == "SLOT_UNAVAILABLE") {
-        print("🚫 Slot taken while charging the saved card");
+        debugPrint("🚫 Slot taken while charging the saved card");
 
         errorToast(
           response["message"]?.toString() ?? "slot_no_longer_available".tr,
@@ -398,10 +399,10 @@ class PaymentController extends GetxController {
 
       final requiresThreeDs = response["requires_three_ds"] == true;
 
-      print("💳 PAYMENT URL: $paymentUrl");
-      print("💳 THREE DS: $requiresThreeDs");
-      print("💳 PAYMENT ATTEMPT ID: $paymentAttemptId");
-      print("💳 BOOKING REFERENCE: $bookingReference");
+      debugPrint("💳 PAYMENT URL: $paymentUrl");
+      debugPrint("💳 THREE DS: $requiresThreeDs");
+      debugPrint("💳 PAYMENT ATTEMPT ID: $paymentAttemptId");
+      debugPrint("💳 BOOKING REFERENCE: $bookingReference");
 
       if (paymentUrl == null || paymentUrl.isEmpty) {
         errorToast("payment_url_empty".tr);
@@ -442,7 +443,7 @@ class PaymentController extends GetxController {
 
       return CardChargeOutcome.redirected;
     } catch (e) {
-      print("❌ Payment Error: $e");
+      debugPrint("❌ Payment Error: $e");
 
       final errorText = e.toString();
 
@@ -452,7 +453,7 @@ class PaymentController extends GetxController {
       // The backend reserves the seat before creating the payment, so it
       // answers 409 SLOT_UNAVAILABLE instead of charging for a full slot.
       if (errorText.contains('SLOT_UNAVAILABLE')) {
-        print("🚫 Slot unavailable — no payment was created");
+        debugPrint("🚫 Slot unavailable — no payment was created");
 
         errorToast("slot_no_longer_available".tr);
 
@@ -490,11 +491,11 @@ class PaymentController extends GetxController {
   CardChargeOutcome _handlePaidAttempt(Map<String, dynamic> response) {
     final bookingId = response["booking_id"]?.toString() ?? "";
 
-    print("========================================");
-    print("✅ SAVED CARD PAID");
-    print("Booking ID: $bookingId");
-    print("Booking Reference: $bookingReference");
-    print("========================================");
+    debugPrint("========================================");
+    debugPrint("✅ SAVED CARD PAID");
+    debugPrint("Booking ID: $bookingId");
+    debugPrint("Booking Reference: $bookingReference");
+    debugPrint("========================================");
 
     successToast("payment_successful".tr);
 

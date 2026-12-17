@@ -1,5 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'package:car_wash_customer_app/app/config/environment.dart';
 import 'package:car_wash_customer_app/app/helpers/secure_store.dart';
 import 'package:car_wash_customer_app/app/helpers/shared_preferences.dart';
@@ -14,7 +15,7 @@ import 'package:car_wash_customer_app/app/helpers/shared_preferences.dart';
 /// - Manual connect (disableAutoConnect)
 /// - Handle disconnect cleanly
 class SocketService extends GetxService {
-  late IO.Socket _socket;
+  late io.Socket _socket;
 
   // Reactive events for booking status updates
   Rx<Map<String, dynamic>?> bookingAcceptedEvent = Rx<Map<String, dynamic>?>(
@@ -75,12 +76,12 @@ class SocketService extends GetxService {
     try {
       const socketUrl = Environment.baseUrl;
 
-      print("🔌 Initializing Socket.IO...");
-      print("Server URL: $socketUrl");
+      debugPrint("🔌 Initializing Socket.IO...");
+      debugPrint("Server URL: $socketUrl");
 
-      _socket = IO.io(
+      _socket = io.io(
         socketUrl,
-        IO.OptionBuilder()
+        io.OptionBuilder()
             .setTransports(['websocket']) // Use websocket only
             .disableAutoConnect() // Manual connect required
             .setReconnectionDelay(1000)
@@ -91,7 +92,7 @@ class SocketService extends GetxService {
 
       _setupSocketListeners();
     } catch (e) {
-      print("❌ Socket initialization error: $e");
+      debugPrint("❌ Socket initialization error: $e");
     }
   }
 
@@ -137,21 +138,21 @@ class SocketService extends GetxService {
     );
     _socket.on('support:status', (data) => _handleSupportStatus(data));
 
-    print("✅ Socket listeners registered");
+    debugPrint("✅ Socket listeners registered");
   }
 
   /// Connect to Socket.IO server
   Future<void> connect() async {
     if (_isConnected) {
-      print("⚠️ Socket already connected");
+      debugPrint("⚠️ Socket already connected");
       return;
     }
 
     try {
-      print("🚀 Attempting to connect to Socket.IO...");
+      debugPrint("🚀 Attempting to connect to Socket.IO...");
       _socket.connect();
     } catch (e) {
-      print("❌ Connection error: $e");
+      debugPrint("❌ Connection error: $e");
     }
   }
 
@@ -159,12 +160,12 @@ class SocketService extends GetxService {
   Future<void> disconnect() async {
     try {
       if (_isConnected) {
-        print("🔌 Disconnecting from Socket.IO...");
+        debugPrint("🔌 Disconnecting from Socket.IO...");
         _socket.disconnect();
         _isConnected = false;
       }
     } catch (e) {
-      print("❌ Disconnection error: $e");
+      debugPrint("❌ Disconnection error: $e");
     }
   }
 
@@ -181,23 +182,23 @@ class SocketService extends GetxService {
       final customerId = await SharedPrefsHelper.getString("customerUuid");
 
       if (customerId.isEmpty) {
-        print("⚠️ Customer ID not found in SharedPrefs");
+        debugPrint("⚠️ Customer ID not found in SharedPrefs");
         return;
       }
 
       final payload = {'userType': 'customer', 'userId': customerId};
 
-      print("📢 Joining customer room with ID: $customerId");
+      debugPrint("📢 Joining customer room with ID: $customerId");
 
       _socket.emit('join_room', payload);
     } catch (e) {
-      print("❌ Error joining room: $e");
+      debugPrint("❌ Error joining room: $e");
     }
   }
 
   /// Handle connection
   void _onConnect(dynamic data) {
-    print("✅ Socket connected successfully");
+    debugPrint("✅ Socket connected successfully");
     _isConnected = true;
     _joinCustomerRoom();
 
@@ -210,13 +211,13 @@ class SocketService extends GetxService {
 
   /// Handle connection errors
   void _onConnectError(dynamic error) {
-    print("❌ Socket connection error: $error");
+    debugPrint("❌ Socket connection error: $error");
     _isConnected = false;
   }
 
   /// Handle disconnection
   void _onDisconnect(dynamic reason) {
-    print("🔌 Socket disconnected: $reason");
+    debugPrint("🔌 Socket disconnected: $reason");
     _isConnected = false;
   }
 
@@ -239,11 +240,11 @@ class SocketService extends GetxService {
   void _handleBookingAccepted(dynamic data) {
     try {
       final bookingData = _extractBookingData(data);
-      print("✅ Booking accepted event received");
-      print("Data: $bookingData");
+      debugPrint("✅ Booking accepted event received");
+      debugPrint("Data: $bookingData");
       bookingAcceptedEvent.value = bookingData;
     } catch (e) {
-      print("❌ Error handling booking_accepted: $e");
+      debugPrint("❌ Error handling booking_accepted: $e");
     }
   }
 
@@ -251,11 +252,11 @@ class SocketService extends GetxService {
   void _handleBookingArrived(dynamic data) {
     try {
       final bookingData = _extractBookingData(data);
-      print("✅ Booking arrived event received");
-      print("Data: $bookingData");
+      debugPrint("✅ Booking arrived event received");
+      debugPrint("Data: $bookingData");
       bookingArrivedEvent.value = bookingData;
     } catch (e) {
-      print("❌ Error handling booking_arrived: $e");
+      debugPrint("❌ Error handling booking_arrived: $e");
     }
   }
 
@@ -263,11 +264,11 @@ class SocketService extends GetxService {
   void _handleBookingStarted(dynamic data) {
     try {
       final bookingData = _extractBookingData(data);
-      print("✅ Booking started event received");
-      print("Data: $bookingData");
+      debugPrint("✅ Booking started event received");
+      debugPrint("Data: $bookingData");
       bookingStartedEvent.value = bookingData;
     } catch (e) {
-      print("❌ Error handling booking_started: $e");
+      debugPrint("❌ Error handling booking_started: $e");
     }
   }
 
@@ -275,11 +276,11 @@ class SocketService extends GetxService {
   void _handleBookingCompleted(dynamic data) {
     try {
       final bookingData = _extractBookingData(data);
-      print("✅ Booking completed event received");
-      print("Data: $bookingData");
+      debugPrint("✅ Booking completed event received");
+      debugPrint("Data: $bookingData");
       bookingCompletedEvent.value = bookingData;
     } catch (e) {
-      print("❌ Error handling booking_completed: $e");
+      debugPrint("❌ Error handling booking_completed: $e");
     }
   }
 
@@ -289,10 +290,10 @@ class SocketService extends GetxService {
   void _handleBookingStatusUpdated(dynamic data) {
     try {
       final bookingData = _extractBookingData(data);
-      print("✅ Booking status event received: ${bookingData['status']}");
+      debugPrint("✅ Booking status event received: ${bookingData['status']}");
       bookingUpdatedEvent.value = bookingData;
     } catch (e) {
-      print("❌ Error handling booking status update: $e");
+      debugPrint("❌ Error handling booking status update: $e");
     }
   }
 
@@ -311,7 +312,7 @@ class SocketService extends GetxService {
       );
 
       if (token == null || token.isEmpty) {
-        print("⚠️ Support chat: no auth token, skipping socket join");
+        debugPrint("⚠️ Support chat: no auth token, skipping socket join");
         return;
       }
 
@@ -329,9 +330,9 @@ class SocketService extends GetxService {
         _socket.once('connect', (_) => _emitSupportJoin(conversationId, token));
       }
 
-      print("💬 Joined support room: $conversationId");
+      debugPrint("💬 Joined support room: $conversationId");
     } catch (e) {
-      print("❌ Error joining support room: $e");
+      debugPrint("❌ Error joining support room: $e");
     }
   }
 
@@ -345,7 +346,7 @@ class SocketService extends GetxService {
         'conversation_id': conversationId,
       });
     } catch (e) {
-      print("❌ Error emitting support:join: $e");
+      debugPrint("❌ Error emitting support:join: $e");
     }
   }
 
@@ -361,9 +362,9 @@ class SocketService extends GetxService {
         'conversationId': conversationId,
         'conversation_id': conversationId,
       });
-      print("💬 Left support room: $conversationId");
+      debugPrint("💬 Left support room: $conversationId");
     } catch (e) {
-      print("❌ Error leaving support room: $e");
+      debugPrint("❌ Error leaving support room: $e");
     }
   }
 
@@ -380,9 +381,9 @@ class SocketService extends GetxService {
         'conversationId': conversationId,
         'conversation_id': conversationId,
       });
-      print("⏸️ Left support room while the app is in the background");
+      debugPrint("⏸️ Left support room while the app is in the background");
     } catch (e) {
-      print("❌ Error pausing support room: $e");
+      debugPrint("❌ Error pausing support room: $e");
     }
   }
 
@@ -411,7 +412,7 @@ class SocketService extends GetxService {
         'isTyping': isTyping,
       });
     } catch (e) {
-      print("⚠️ Could not send the typing indicator: $e");
+      debugPrint("⚠️ Could not send the typing indicator: $e");
     }
   }
 
@@ -423,7 +424,7 @@ class SocketService extends GetxService {
         supportTypingEvent.value = Map<String, dynamic>.from(data);
       }
     } catch (e) {
-      print("❌ Error handling support:typing: $e");
+      debugPrint("❌ Error handling support:typing: $e");
     }
   }
 
@@ -435,7 +436,7 @@ class SocketService extends GetxService {
         supportMessageEvent.value = Map<String, dynamic>.from(data);
       }
     } catch (e) {
-      print("❌ Error handling support:message: $e");
+      debugPrint("❌ Error handling support:message: $e");
     }
   }
 
@@ -447,7 +448,7 @@ class SocketService extends GetxService {
         supportConversationUpdatedEvent.value = Map<String, dynamic>.from(data);
       }
     } catch (e) {
-      print("❌ Error handling support:conversation_updated: $e");
+      debugPrint("❌ Error handling support:conversation_updated: $e");
     }
   }
 
@@ -459,7 +460,7 @@ class SocketService extends GetxService {
         supportStatusEvent.value = Map<String, dynamic>.from(data);
       }
     } catch (e) {
-      print("❌ Error handling support:status: $e");
+      debugPrint("❌ Error handling support:status: $e");
     }
   }
 

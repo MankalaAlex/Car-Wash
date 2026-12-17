@@ -2,8 +2,8 @@ import 'package:dio/dio.dart';
 import 'dart:async';
 import 'package:car_wash_customer_app/app/controllers/booking_flow/features_list_controller.dart';
 import 'package:car_wash_customer_app/app/custome_widgets/cancel_booking_sheet.dart';
+import 'package:car_wash_customer_app/app/controllers/dashboard/reward_progress_controller.dart';
 import 'package:car_wash_customer_app/app/controllers/profile/offers_controller.dart';
-import 'package:car_wash_customer_app/app/helpers/secure_store.dart';
 import 'package:car_wash_customer_app/app/models/advertisement/advertisement_model.dart';
 import 'package:car_wash_customer_app/app/models/offers_model.dart';
 import 'package:car_wash_customer_app/app/custome_widgets/new_user_offer_popup.dart';
@@ -22,6 +22,7 @@ import 'package:car_wash_customer_app/app/routes/app_routes.dart';
 import 'package:car_wash_customer_app/app/services/notification_permission_service.dart';
 import 'package:car_wash_customer_app/app/services/fcm_registration.dart';
 import 'package:car_wash_customer_app/app/services/socket_service.dart';
+import 'package:car_wash_customer_app/app/services/session_service.dart';
 import 'package:car_wash_customer_app/app/models/reviews/review_model.dart';
 
 class DashboardController extends GetxController {
@@ -44,6 +45,10 @@ class DashboardController extends GetxController {
   final OffersController offersController = Get.find<OffersController>();
   final FeaturesListController featuresController =
       Get.find<FeaturesListController>();
+
+  /// Home-screen "book the same service N times in a row" progress bar.
+  final RewardProgressController rewardProgressController =
+      Get.find<RewardProgressController>();
 
   final AdvertisementRepository advertisementRepository =
       AdvertisementRepository();
@@ -91,7 +96,7 @@ class DashboardController extends GetxController {
       profileRepository.markPopupSeen(offer.id);
     } catch (e) {
       // A popup must never break the home screen.
-      print("ℹ️ Offer popup skipped: $e");
+      debugPrint("ℹ️ Offer popup skipped: $e");
     }
   }
 
@@ -102,11 +107,12 @@ class DashboardController extends GetxController {
         offersController.fetchOffers(),
         fetchBookingHistory(),
         fetchAdvertisements(),
+        rewardProgressController.fetchProgress(),
       ]);
 
-      print("✅ Home page refreshed successfully");
+      debugPrint("✅ Home page refreshed successfully");
     } catch (e) {
-      print("❌ Error refreshing home page: $e");
+      debugPrint("❌ Error refreshing home page: $e");
     }
   }
 
@@ -133,16 +139,16 @@ class DashboardController extends GetxController {
 
         advertisements.assignAll(loadedAdvertisements);
 
-        print("✅ Advertisements loaded: ${advertisements.length}");
+        debugPrint("✅ Advertisements loaded: ${advertisements.length}");
       } else {
         advertisements.clear();
 
-        print("⚠️ Advertisement API returned unexpected data");
+        debugPrint("⚠️ Advertisement API returned unexpected data");
       }
     } catch (e) {
       advertisements.clear();
 
-      print("❌ Advertisement error: $e");
+      debugPrint("❌ Advertisement error: $e");
     } finally {
       isAdvertisementsLoading.value = false;
     }
@@ -183,6 +189,8 @@ class DashboardController extends GetxController {
     _socketRefreshDebounce?.cancel();
     _socketRefreshDebounce = Timer(const Duration(milliseconds: 400), () {
       fetchBookingHistory(silent: true);
+      // A completed wash can move the reward bar, so refresh it too.
+      rewardProgressController.fetchProgress();
     });
   }
 
@@ -251,9 +259,12 @@ class DashboardController extends GetxController {
         // opened. The HOME screen shows the tracking card, so the customer must
         // see "technician assigned" the moment it happens, even on a cold start.
         await fetchBookingHistory(silent: true);
+
+        // The reward bar is part of the home screen too.
+        await rewardProgressController.fetchProgress();
       }
     } catch (e) {
-      print("❌ Dashboard init error: $e");
+      debugPrint("❌ Dashboard init error: $e");
     } finally {
       isLoading.value = false;
     }
@@ -325,6 +336,7 @@ class DashboardController extends GetxController {
   void refreshOnResume() {
     if (customerUuid.isEmpty) return;
     fetchBookingHistory(silent: true);
+    rewardProgressController.fetchProgress();
   }
 
   /// Setup socket connection
@@ -335,7 +347,7 @@ class DashboardController extends GetxController {
         await socketService.connect();
       }
     } catch (e) {
-      print("❌ Socket connection error: $e");
+      debugPrint("❌ Socket connection error: $e");
     }
   }
 
@@ -347,7 +359,7 @@ class DashboardController extends GetxController {
       // Listen to booking_accepted event
       ever(socketService.bookingAcceptedEvent, (data) {
         if (data != null) {
-          print("📡 Socket: booking_accepted received");
+          debugPrint("📡 Socket: booking_accepted received");
           _updateBookingFromSocket(data, "ASSIGNED");
         }
       });
@@ -355,7 +367,7 @@ class DashboardController extends GetxController {
       // Listen to booking_arrived event
       ever(socketService.bookingArrivedEvent, (data) {
         if (data != null) {
-          print("📡 Socket: booking_arrived received");
+          debugPrint("📡 Socket: booking_arrived received");
           _updateBookingFromSocket(data, "ARRIVED");
         }
       });
@@ -363,7 +375,7 @@ class DashboardController extends GetxController {
       // Listen to booking_started event
       ever(socketService.bookingStartedEvent, (data) {
         if (data != null) {
-          print("📡 Socket: booking_started received");
+          debugPrint("📡 Socket: booking_started received");
           _updateBookingFromSocket(data, "IN_PROGRESS");
         }
       });
@@ -371,7 +383,7 @@ class DashboardController extends GetxController {
       // Listen to booking_completed event
       ever(socketService.bookingCompletedEvent, (data) {
         if (data != null) {
-          print("📡 Socket: booking_completed received");
+          debugPrint("📡 Socket: booking_completed received");
           _updateBookingFromSocket(data, "COMPLETED");
         }
       });
@@ -382,14 +394,14 @@ class DashboardController extends GetxController {
       // state straight away.
       ever(socketService.bookingUpdatedEvent, (data) {
         if (data != null) {
-          print("📡 Socket: booking updated (cancellation flow)");
+          debugPrint("📡 Socket: booking updated (cancellation flow)");
           _scheduleSocketRefresh();
         }
       });
 
-      print("✅ Socket listeners set up successfully");
+      debugPrint("✅ Socket listeners set up successfully");
     } catch (e) {
-      print("❌ Error setting up socket listeners: $e");
+      debugPrint("❌ Error setting up socket listeners: $e");
     }
   }
 
@@ -403,11 +415,11 @@ class DashboardController extends GetxController {
       // Extract booking ID from socket data
       final bookingId = socketData['id'] ?? socketData['booking_id'];
       if (bookingId == null) {
-        print("⚠️ No booking ID found in socket data");
+        debugPrint("⚠️ No booking ID found in socket data");
         return;
       }
 
-      print("🔄 Updating booking: $bookingId to status: $expectedStatus");
+      debugPrint("🔄 Updating booking: $bookingId to status: $expectedStatus");
 
       // Update in currentBookings
       final currentIndex = currentBookings.indexWhere(
@@ -458,11 +470,11 @@ class DashboardController extends GetxController {
           pastBookings.add(booking);
           trackingBooking.value = null;
 
-          print("✅ Booking moved to past bookings: $bookingId");
+          debugPrint("✅ Booking moved to past bookings: $bookingId");
         }
       }
     } catch (e) {
-      print("❌ Error updating booking from socket: $e");
+      debugPrint("❌ Error updating booking from socket: $e");
     }
   }
 
@@ -472,15 +484,12 @@ class DashboardController extends GetxController {
   // LOAD CUSTOMER DATA (UUID + NAME + EMAIL)
   // -----------------------------------------------------
   Future<void> loadCustomerInfo() async {
-    customerUuid = await SharedPrefsHelper.getString("customerUuid") ?? "";
-    customerName.value =
-        await SharedPrefsHelper.getString("customerName") ?? "";
-    customerEmail.value =
-        await SharedPrefsHelper.getString("customerEmail") ?? "";
-    customerPhone.value =
-        await SharedPrefsHelper.getString("customerPhone") ?? "";
+    customerUuid = await SharedPrefsHelper.getString("customerUuid");
+    customerName.value = await SharedPrefsHelper.getString("customerName");
+    customerEmail.value = await SharedPrefsHelper.getString("customerEmail");
+    customerPhone.value = await SharedPrefsHelper.getString("customerPhone");
 
-    print("UUID = $customerUuid");
+    debugPrint("UUID = $customerUuid");
   }
 
   final CustomerRepository _customerRepo = CustomerRepository();
@@ -514,7 +523,7 @@ class DashboardController extends GetxController {
         await SharedPrefsHelper.setString("customerPhone", customerPhone.value);
       }
     } catch (e) {
-      print("❌ fetchCustomerDetails error: $e");
+      debugPrint("❌ fetchCustomerDetails error: $e");
     } finally {
       isLoading.value = false;
     }
@@ -541,7 +550,7 @@ class DashboardController extends GetxController {
       splitBookings(model.bookings);
       await loadReviewsForCompletedBookings();
     } catch (e) {
-      print("❌ History error: $e");
+      debugPrint("❌ History error: $e");
     } finally {
       if (!silent) isLoading.value = false;
     }
@@ -553,7 +562,7 @@ class DashboardController extends GetxController {
   void splitBookings(List<Datum> allBookings) {
     // Status values are compared case-insensitively: the backend has legacy
     // rows stored as 'arrived' / 'pending' that must not disappear.
-    String st(Datum b) => (b.status ?? '').toUpperCase();
+    String st(Datum b) => b.status.toUpperCase();
 
     // CURRENT BOOKINGS (VISIBLE LIST)
     currentBookings.value = allBookings
@@ -597,7 +606,7 @@ class DashboardController extends GetxController {
       }
     }
 
-    print("trackingBooking = ${trackingBooking.value?.status}");
+    debugPrint("trackingBooking = ${trackingBooking.value?.status}");
   }
 
   // -----------------------------------------------------
@@ -822,7 +831,7 @@ class DashboardController extends GetxController {
         barrierColor: Colors.black54,
       );
     } catch (e) {
-      print("❌ Cancellation policy error: $e");
+      debugPrint("❌ Cancellation policy error: $e");
       errorToast("failed_to_load_cancellation_policy".tr);
     } finally {
       isLoading.value = false;
@@ -857,7 +866,7 @@ class DashboardController extends GetxController {
       errorToast(message ?? "failed_to_cancel_booking".tr);
       return false;
     } catch (e) {
-      print("❌ Cancellation request error: $e");
+      debugPrint("❌ Cancellation request error: $e");
       errorToast("failed_to_cancel_booking".tr);
       return false;
     }
@@ -906,25 +915,23 @@ class DashboardController extends GetxController {
       final socketService = Get.find<SocketService>();
       await socketService.disconnect();
     } catch (e) {
-      print("⚠️ Socket disconnect error: $e");
+      debugPrint("⚠️ Socket disconnect error: $e");
     }
 
     try {
       // 2️⃣ Call logout API
       await _authRepo.postLogout();
     } catch (e) {
-      print("Logout API error: $e");
+      debugPrint("Logout API error: $e");
     } finally {
-      // 3️⃣ Clear SharedPreferences
-      await SharedPrefsHelper.clearAll();
+      // 3️⃣ Clear the session only — saved addresses (`savedLocations_<uuid>`)
+      // and the chosen language belong to the device and must survive a logout.
+      await SessionService.clearSession();
 
-      // 4️⃣ Clear Secure Storage  🔥 IMPORTANT
-      await FlutterSecureStore().deleteAllData();
-
-      // 5️⃣ Reset GetX
+      // 4️⃣ Reset GetX
       Get.deleteAll(force: true);
 
-      // 6️⃣ Navigate
+      // 5️⃣ Navigate
       Get.offAllNamed(Routes.login);
     }
   }

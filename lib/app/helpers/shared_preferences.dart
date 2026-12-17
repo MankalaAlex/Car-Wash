@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 
@@ -25,6 +26,13 @@ class SharedPrefsHelper {
   // Initialize SharedPreferences
   static Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
+  }
+
+  /// Test hook: forget the cached instance so a test can seed a fresh store
+  /// with `SharedPreferences.setMockInitialValues`.
+  @visibleForTesting
+  static void resetCache() {
+    _prefs = null;
   }
 
   // Ensure _prefs is initialized

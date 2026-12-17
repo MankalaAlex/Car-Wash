@@ -126,7 +126,6 @@ class _NoInternetConnectionState extends State<NoInternetConnection> {
   @override
   Widget build(BuildContext context) {
     final customTheme = CustomTheme.of(context);
-    final textTheme = Theme.of(context).textTheme;
 
     return AlertDialog(
       backgroundColor: customTheme.bgColor,
