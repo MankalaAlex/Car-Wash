@@ -12,6 +12,7 @@ import '../../models/auth/login_model.dart';
 import '../../models/auth/otp_model.dart';
 import '../../routes/app_routes.dart';
 import '../../services/fcm_registration.dart';
+import '../../services/session_service.dart';
 import '../../services/socket_service.dart';
 
 class OtpController extends GetxController {
@@ -172,7 +173,6 @@ class OtpController extends GetxController {
       final data = Otpmodel.fromJson(resp.data);
 
       if (!data.success || !data.verified) {
-        loadingPopUp(false);
         errorToast(data.message);
         return;
       }
@@ -180,15 +180,22 @@ class OtpController extends GetxController {
       final customer = data.customer;
       final token = data.token;
 
+      if (token == null || token.isEmpty) {
+        errorToast("otp_verification_failed".tr);
+        return;
+      }
+
+      // Persist the profile first: if the app is killed in between, a token
+      // without a cached customer UUID would open an empty dashboard.
+      final customerUuid =
+          customer?.id ?? SessionService.customerIdFromToken(token) ?? "";
+      await SharedPrefsHelper.setString("customerUuid", customerUuid);
+
       /// SAVE TOKEN
       await FlutterSecureStore().storeSingleValue(
         SharedPrefsHelper.accessToken,
-        token ?? "",
+        token,
       );
-
-      /// SAVE CUSTOMER DATA
-
-      await SharedPrefsHelper.setString("customerUuid", customer?.id ?? "");
 
       // The socket may already be connected from an earlier session, in which
       // case it joined no room (the uuid did not exist yet). Re-join now so
@@ -235,12 +242,8 @@ class OtpController extends GetxController {
       // had already succeeded. Login must never depend on push notifications.
       successToast("otp_verified".tr);
 
-      loadingPopUp(false);
-
       Get.offAllNamed(Routes.dashboard);
     } catch (e) {
-      loadingPopUp(false);
-
       debugPrint("Verify OTP Error: $e");
 
       // A dead code must not keep the customer typing: turn the countdown off so

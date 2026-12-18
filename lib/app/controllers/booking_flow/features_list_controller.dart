@@ -19,7 +19,7 @@ class FeaturesListController extends GetxController {
   /// booking screen), so the cached list here never stays stale.
   void applyServices(List<Servicesmodel> fresh) {
     if (fresh.isEmpty) return;
-    services.assignAll(fresh);
+    services.assignAll(fresh.where((service) => service.isActive));
   }
 
   Future<void> getAllServices() async {
@@ -29,7 +29,10 @@ class FeaturesListController extends GetxController {
       final response = await repository.fetchAllServices();
 
       List data = response.data;
-      services.value = data.map((e) => Servicesmodel.fromJson(e)).toList();
+      services.value = data
+          .map((e) => Servicesmodel.fromJson(e))
+          .where((service) => service.isActive)
+          .toList();
     } catch (e) {
       debugPrint("Error loading services: $e");
     } finally {

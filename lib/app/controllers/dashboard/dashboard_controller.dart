@@ -219,6 +219,14 @@ class DashboardController extends GetxController {
 
       await loadCustomerInfo();
 
+      // No token/profile means this screen was opened without a valid session:
+      // never stay on an empty dashboard, send the customer back to Login.
+      if (customerUuid.isEmpty) {
+        await SessionService.clearSession();
+        Get.offAllNamed(Routes.login);
+        return;
+      }
+
       // Always try to refresh customer details from server when UUID present
       if (customerUuid.isNotEmpty) {
         await fetchCustomerDetails();
@@ -484,7 +492,7 @@ class DashboardController extends GetxController {
   // LOAD CUSTOMER DATA (UUID + NAME + EMAIL)
   // -----------------------------------------------------
   Future<void> loadCustomerInfo() async {
-    customerUuid = await SharedPrefsHelper.getString("customerUuid");
+    customerUuid = await SessionService.currentCustomerId();
     customerName.value = await SharedPrefsHelper.getString("customerName");
     customerEmail.value = await SharedPrefsHelper.getString("customerEmail");
     customerPhone.value = await SharedPrefsHelper.getString("customerPhone");
@@ -673,8 +681,10 @@ class DashboardController extends GetxController {
     return review?.rating.toDouble() ?? 0.0;
   }
 
-  Future<void> loadReviewForBooking(String bookingId) async {
-    if (bookingId.trim().isEmpty) return;
+  /// Returns false when the session is no longer valid, so the caller stops
+  /// instead of firing one failed request per historical booking.
+  Future<bool> loadReviewForBooking(String bookingId) async {
+    if (bookingId.trim().isEmpty) return true;
 
     try {
       final response = await repo.getReviewByBooking(bookingId);
@@ -686,22 +696,20 @@ class DashboardController extends GetxController {
       } else {
         reviewsByBookingId.remove(bookingId);
       }
+      return true;
     } on DioException catch (e) {
       final code = e.response?.statusCode;
-      if (code == 404 || code == 400) {
-        reviewsByBookingId.remove(bookingId);
-        return;
-      }
-
-      if (code == 401 || code == 403) {
-        reviewsByBookingId.remove(bookingId);
-        errorToast('please_login_again'.tr);
-        return;
-      }
-
       reviewsByBookingId.remove(bookingId);
+
+      // Never toast here: this runs in a loop (and on every 15 s poll), and a
+      // 401/403 is already handled once by the API interceptor. Repeating the
+      // banner here is what made it stay on screen across every tab.
+      if (code == 401 || code == 403) return false;
+
+      return true;
     } catch (e) {
       reviewsByBookingId.remove(bookingId);
+      return true;
     }
   }
 
@@ -710,7 +718,8 @@ class DashboardController extends GetxController {
 
     for (final booking in pastBookings) {
       if (booking.id.trim().isNotEmpty) {
-        await loadReviewForBooking(booking.id);
+        final ok = await loadReviewForBooking(booking.id);
+        if (!ok) break;
       }
     }
   }
@@ -879,9 +888,8 @@ class DashboardController extends GetxController {
     // well as in the card UI so no stale screen can open the edit flow.
     final code = (booking["booking_code"] ?? "").toString();
     final index = currentBookings.indexWhere((b) => b.bookingCode == code);
-    final locked = index == -1
-        ? null
-        : currentBookings[index].hasTechnicianAssigned;
+    final locked =
+        index == -1 ? null : currentBookings[index].hasTechnicianAssigned;
     if (locked == true) {
       Get.dialog(
         CustomConfirmationDialog(

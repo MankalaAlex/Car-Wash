@@ -70,6 +70,8 @@ void errorToast(String msg) {
 /// the app), so it is just drawn in the overlay: purely visual, no navigation
 /// involvement at all.
 OverlayEntry? _bannerEntry;
+Timer? _bannerTimer;
+String? _bannerMessage;
 
 void _showTopBanner(
   String msg, {
@@ -82,6 +84,10 @@ void _showTopBanner(
   final overlay = Get.key.currentState?.overlay;
   final text = msg.trim();
   if (overlay == null || text.isEmpty) return;
+
+  // The same message repeated (e.g. several failing requests in a row) must
+  // keep the existing 3 s timer instead of re-arming it forever.
+  if (_bannerEntry != null && _bannerMessage == text) return;
 
   _removeBanner(); // a new toast replaces the previous one
 
@@ -97,14 +103,18 @@ void _showTopBanner(
   );
 
   _bannerEntry = entry;
+  _bannerMessage = text;
   overlay.insert(entry);
 
-  Timer(const Duration(seconds: 3), () {
+  _bannerTimer = Timer(const Duration(seconds: 3), () {
     if (identical(_bannerEntry, entry)) _removeBanner();
   });
 }
 
 void _removeBanner() {
+  _bannerTimer?.cancel();
+  _bannerTimer = null;
+  _bannerMessage = null;
   final entry = _bannerEntry;
   _bannerEntry = null;
   if (entry != null && entry.mounted) entry.remove();

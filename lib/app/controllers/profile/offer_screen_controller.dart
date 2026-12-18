@@ -51,7 +51,7 @@ class OfferScreenController extends GetxController {
       final fresh = data
           .whereType<Map>()
           .map((e) => Servicesmodel.fromJson(Map<String, dynamic>.from(e)))
-          .where((service) => service.id.isNotEmpty)
+          .where((service) => service.id.isNotEmpty && service.isActive)
           .toList();
 
       if (fresh.isEmpty) return;

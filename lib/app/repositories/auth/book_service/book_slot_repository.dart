@@ -6,8 +6,12 @@ class BookSlotRepository {
   // Future<Response> postGetMobAllCategory(requestBody) async {
   //   return await ApiService.post(EndPoints.apiGetMobAllCategory, requestBody);
   // }
+  /// Customer-facing catalogue: deactivated services must not be shown.
   Future<Response> fetchAllServices() async {
-    return await ApiService.get(EndPoints.apiGetAllServices);
+    return await ApiService.get(
+      EndPoints.apiGetAllServices,
+      params: {'active_only': 'true'},
+    );
   }
 
   Future<Response> fetchoffers() async {

@@ -10,7 +10,10 @@ String _jwt(Map<String, dynamic> payload) {
   String encode(Map<String, dynamic> value) =>
       base64Url.encode(utf8.encode(jsonEncode(value))).replaceAll('=', '');
 
-  return '${encode({'alg': 'HS256', 'typ': 'JWT'})}.${encode(payload)}.signature';
+  return '${encode({
+        'alg': 'HS256',
+        'typ': 'JWT'
+      })}.${encode(payload)}.signature';
 }
 
 Future<void> _seedPrefs(Map<String, Object> values) async {
@@ -24,10 +27,32 @@ void main() {
 
   const secureStorageChannel =
       MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+  late Map<String, String> secureValues;
 
   setUp(() {
+    secureValues = {};
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(secureStorageChannel, (call) async => null);
+        .setMockMethodCallHandler(secureStorageChannel, (call) async {
+      final args = call.arguments is Map ? call.arguments as Map : const {};
+      final key = args['key']?.toString();
+      switch (call.method) {
+        case 'read':
+          return key == null ? null : secureValues[key];
+        case 'write':
+          if (key != null) {
+            secureValues[key] = args['value']?.toString() ?? '';
+          }
+          return null;
+        case 'delete':
+          if (key != null) secureValues.remove(key);
+          return null;
+        case 'deleteAll':
+          secureValues.clear();
+          return null;
+        default:
+          return null;
+      }
+    });
   });
 
   group('SessionService.isExpired', () {
@@ -45,8 +70,9 @@ void main() {
     test('the 30 day token is reported as expired once exp passed', () {
       final token = _jwt({
         'id': 'customer-1',
-        'exp': now.subtract(const Duration(minutes: 1)).millisecondsSinceEpoch ~/
-            1000,
+        'exp':
+            now.subtract(const Duration(minutes: 1)).millisecondsSinceEpoch ~/
+                1000,
       });
 
       expect(SessionService.isExpired(token, now: now), isTrue);
@@ -61,6 +87,46 @@ void main() {
       expect(SessionService.isExpired('not-a-jwt', now: now), isFalse);
       expect(SessionService.isExpired(_jwt({'id': 'customer-1'}), now: now),
           isFalse);
+    });
+  });
+
+  group('SessionService.currentCustomerId', () {
+    test('recovers the customer id from the token when the cache is empty',
+        () async {
+      await _seedPrefs({});
+      secureValues[SharedPrefsHelper.accessToken] = _jwt({'id': 'customer-9'});
+
+      expect(await SessionService.currentCustomerId(), 'customer-9');
+      expect(await SharedPrefsHelper.getString('customerUuid'), 'customer-9');
+    });
+
+    test('prefers the token id over a stale cached profile', () async {
+      await _seedPrefs({'customerUuid': 'old-customer'});
+      secureValues[SharedPrefsHelper.accessToken] =
+          _jwt({'id': 'new-customer'});
+
+      expect(await SessionService.currentCustomerId(), 'new-customer');
+      expect(await SharedPrefsHelper.getString('customerUuid'), 'new-customer');
+    });
+  });
+
+  group('SessionService.clearStaleKeychainOnFirstRun', () {
+    test('drops a token left behind by a previous install', () async {
+      await _seedPrefs({});
+      secureValues[SharedPrefsHelper.accessToken] = 'stale-token';
+
+      await SessionService.clearStaleKeychainOnFirstRun();
+
+      expect(secureValues, isEmpty);
+    });
+
+    test('keeps the session of an existing install', () async {
+      await _seedPrefs({'language_code': 'en', 'customerUuid': 'customer-1'});
+      secureValues[SharedPrefsHelper.accessToken] = 'valid-token';
+
+      await SessionService.clearStaleKeychainOnFirstRun();
+
+      expect(secureValues[SharedPrefsHelper.accessToken], 'valid-token');
     });
   });
 
@@ -100,8 +166,8 @@ void main() {
       await SessionService.clearSessionAndDeviceData();
 
       expect(await SharedPrefsHelper.getString('customerUuid'), isEmpty);
-      expect(
-          await SharedPrefsHelper.getString('savedLocations_customer-2'), isEmpty);
+      expect(await SharedPrefsHelper.getString('savedLocations_customer-2'),
+          isEmpty);
       expect(await SharedPrefsHelper.getString('language_code'), 'ar');
     });
   });

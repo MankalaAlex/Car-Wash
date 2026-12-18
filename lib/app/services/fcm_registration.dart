@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'api_service.dart';
 import 'notification_language.dart';
+import 'session_service.dart';
 
 /// Registers THIS device's FCM token for the signed-in customer.
 ///
@@ -19,6 +20,12 @@ import 'notification_language.dart';
 /// never throws.
 Future<String?> registerDeviceFcmToken() async {
   try {
+    // Never call the authenticated endpoint while signed out.
+    if (await SessionService.getAccessToken() == null) {
+      debugPrint('[FCM] not signed in — token registration skipped');
+      return null;
+    }
+
     final token = await FirebaseMessaging.instance.getToken();
 
     if (token == null || token.isEmpty) {
@@ -26,17 +33,20 @@ Future<String?> registerDeviceFcmToken() async {
       return null;
     }
 
-    await ApiService.put('customers/fcm-token', {
-      'fcmToken': token,
-      // Lets the backend tell an iPhone token from an Android one, so a
-      // device that never registered is visible instead of silent.
-      'platform': Platform.operatingSystem,
-      // Push text is rendered by the BACKEND (the phone draws the banner), so
-      // it needs the language this app is running in. Riding along with the
-      // token sync means a fresh login is instantly correct, and every app
-      // start repairs a missed update.
-      'language': await currentNotificationLanguage(),
-    }, requireAuthToken: true);
+    await ApiService.put(
+        'customers/fcm-token',
+        {
+          'fcmToken': token,
+          // Lets the backend tell an iPhone token from an Android one, so a
+          // device that never registered is visible instead of silent.
+          'platform': Platform.operatingSystem,
+          // Push text is rendered by the BACKEND (the phone draws the banner), so
+          // it needs the language this app is running in. Riding along with the
+          // token sync means a fresh login is instantly correct, and every app
+          // start repairs a missed update.
+          'language': await currentNotificationLanguage(),
+        },
+        requireAuthToken: true);
 
     debugPrint('[FCM] device token registered for the signed-in customer');
     return token;

@@ -1,7 +1,7 @@
 import 'package:get/get.dart';
 
-import '../helpers/secure_store.dart';
 import '../routes/app_routes.dart';
+import '../services/session_service.dart';
 
 Future<void> logout({bool forceLogout = true}) async {
   // You can add confirmation dialog here if needed
@@ -26,14 +26,9 @@ Future<void> logout({bool forceLogout = true}) async {
 }
 
 Future<void> deleteDataAndRedirectLoginPage() async {
-  await FlutterSecureStore().deleteAllData();
-
-  // Remove other stored data if required:
-  // Storage.remove(Storage.loginResponse);
-  // Storage.remove(Storage.username);
-  // Storage.remove(Storage.emailId);
-  // Storage.remove(Storage.mobileNo);
-  // Storage.remove(Storage.accountID);
+  // Clears the token AND the cached profile so the session can never be half
+  // logged in after a manual logout.
+  await SessionService.clearSession();
 
   // Navigate to login page after data deletion
   Get.offAllNamed(Routes.login);

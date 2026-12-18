@@ -2,8 +2,12 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class FlutterSecureStore {
-  // Create an instance of FlutterSecureStorage
-  final FlutterSecureStorage secureStorage = const FlutterSecureStorage();
+  // `first_unlock` keeps the session readable after a reboot as soon as the
+  // device has been unlocked once (the default `unlocked` only works while the
+  // screen is on and unlocked).
+  final FlutterSecureStorage secureStorage = const FlutterSecureStorage(
+    iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
+  );
 
   /// Set Single Value
   Future<void> storeSingleValue(String key, String? val) async {

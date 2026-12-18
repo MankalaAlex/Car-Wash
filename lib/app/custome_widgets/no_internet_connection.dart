@@ -90,6 +90,7 @@ import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../config/constants.dart';
+import '../helpers/flutter_toast.dart';
 import '../helpers/helper_check_internet.dart';
 import '../theme/app_theme.dart';
 
@@ -101,23 +102,27 @@ class NoInternetConnection extends StatefulWidget {
 }
 
 class _NoInternetConnectionState extends State<NoInternetConnection> {
-  // late Future<void> _checkInternetFuture;
+  bool _disposed = false;
 
   @override
   void initState() {
     super.initState();
     _checkInternetPeriodically();
-    //_checkInternetFuture = _checkInternetPeriodically();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 
   Future<void> _checkInternetPeriodically() async {
-    // Check internet every 2 seconds for up to 30 seconds
-    for (int i = 0; i < 15; i++) {
+    // Close the dialog as soon as the internet is really reachable again.
+    while (!_disposed) {
       await Future.delayed(const Duration(seconds: 2));
-      if (await isInternet()) {
-        if (mounted) {
-          Get.back();
-        }
+      if (_disposed || !mounted) return;
+      if (await hasInternetConnection()) {
+        if (mounted) Get.back();
         return;
       }
     }
@@ -155,18 +160,10 @@ class _NoInternetConnectionState extends State<NoInternetConnection> {
           children: [
             TextButton(
               onPressed: () async {
-                await Future.delayed(const Duration(seconds: 2));
-
-                if (await isInternet()) {
-                  if (mounted) {
-                    Get.back();
-                  }
+                if (await hasInternetConnection()) {
+                  if (mounted) Get.back();
                 } else {
-                  Get.snackbar(
-                    "internet_not_available".tr,
-                    "cons_check_internet".tr,
-                    snackPosition: SnackPosition.BOTTOM,
-                  );
+                  errorToast("cons_check_internet".tr);
                 }
               },
               child: Text(

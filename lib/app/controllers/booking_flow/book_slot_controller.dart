@@ -346,6 +346,7 @@ class BookSlotController extends GetxController {
           .map(
             (e) => Servicesmodel.fromJson(Map<String, dynamic>.from(e as Map)),
           )
+          .where((service) => service.isActive)
           .toList();
 
       // Hand the fresh list back to the home screen so it stops showing the

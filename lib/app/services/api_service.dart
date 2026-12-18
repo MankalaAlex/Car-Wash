@@ -25,6 +25,7 @@ class ApiService {
   );
 
   static bool _interceptorsAdded = false;
+  static bool _noInternetDialogOpen = false;
 
   // --------------------------
   // ADD INTERCEPTORS
@@ -82,18 +83,33 @@ class ApiService {
         },
         onError: (DioException error, handler) {
           // A 401 on a request that DID send the token means the session is
-          // over (30 day JWT expired, or the account was deleted). Clear it and
-          // send the customer to the login screen once, instead of leaving
-          // them on a screen where every call fails.
-          if (error.response?.statusCode == 401 &&
-              error.requestOptions.extra["auth"] == true) {
+          // over (JWT expired, or the account was deleted). Clear it and send
+          // the customer to the login screen once, instead of leaving them on a
+          // screen where every call fails. Requests sent without a token (e.g.
+          // the startup FCM sync before login) must NOT count as an expired
+          // session.
+          final sentAuthHeader = error.requestOptions.extra["auth"] == true &&
+              (error.requestOptions.headers["Authorization"]?.toString() ?? '')
+                  .isNotEmpty;
+          if (error.response?.statusCode == 401 && sentAuthHeader) {
             unawaited(SessionService.handleExpiredSession());
           }
 
-          // If no internet or request never reached server
-          if (error.type == DioExceptionType.unknown ||
-              error.type == DioExceptionType.connectionError) {
-            debugPrint("❌ No Response From Server → ${error.message}");
+          // Request never reached the server (flight mode, data turned off,
+          // Wi-Fi without internet, timeout): show the No-Internet dialog once.
+          // This also covers the case where the interface says "connected" but
+          // there is no real internet, where a pre-flight check alone is not
+          // enough.
+          final bool isNetworkFailure = error.response == null &&
+              (error.type == DioExceptionType.unknown ||
+                  error.type == DioExceptionType.connectionError ||
+                  error.type == DioExceptionType.connectionTimeout ||
+                  error.type == DioExceptionType.sendTimeout ||
+                  error.type == DioExceptionType.receiveTimeout);
+          if (isNetworkFailure) {
+            debugPrint(
+                "❌ No Response From Server → ${error.type} ${error.message}");
+            _showNoInternetPopup();
             return handler.reject(error);
           }
 
@@ -210,10 +226,20 @@ class ApiService {
   // SHARED POPUP
   // --------------------------
   static void _showNoInternetPopup() {
-    Get.dialog(
-      const NoInternetConnection(),
-      barrierColor: const Color(0x90000000),
-      barrierDismissible: false,
-    );
+    if (_noInternetDialogOpen || (Get.isDialogOpen ?? false)) return;
+    if (Get.key.currentState == null) return;
+
+    _noInternetDialogOpen = true;
+    try {
+      Get.dialog(
+        const NoInternetConnection(),
+        barrierColor: const Color(0x90000000),
+        barrierDismissible: false,
+      ).whenComplete(() {
+        _noInternetDialogOpen = false;
+      });
+    } catch (_) {
+      _noInternetDialogOpen = false;
+    }
   }
 }

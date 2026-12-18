@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import '../routes/app_routes.dart';
-import '../helpers/secure_store.dart';
 import '../helpers/shared_preferences.dart';
 import '../services/session_service.dart';
 
@@ -30,30 +29,35 @@ class SplashScreenController extends GetxController {
   }
 
   Future<void> _startFlow() async {
-    // Check token in secure storage (where OtpController saves it)
-    String? token;
-    try {
-      token = await FlutterSecureStore().getSingleValue(
-        SharedPrefsHelper.accessToken,
-      );
-    } catch (e) {
-      if (kDebugMode) {
-        print('Error reading from secure storage: $e');
-      }
-      token = null;
-    }
+    // Check token in secure storage (where OtpController saves it).
+    final token = await SessionService.getAccessToken();
+
+    // Fresh install shows language onboarding; if the customer already chose a
+    // language (e.g. closed the app on the OTP screen) go straight to Login.
+    final languageCode = await SharedPrefsHelper.getString(
+      SharedPrefsHelper.languageCode,
+    );
+    final String loggedOutRoute =
+        languageCode.isEmpty ? Routes.langeSelection : Routes.login;
 
     final String targetRoute;
-    if (token == null || token.isEmpty) {
-      // Fresh install / logged out: language onboarding, as before.
-      targetRoute = Routes.langeSelection;
+    if (token == null) {
+      targetRoute = loggedOutRoute;
     } else if (SessionService.isExpired(token)) {
-      // The 30 day JWT is dead: drop the session up front so the app does not
-      // open on the dashboard with every request failing with 401.
+      // The session JWT is dead: drop it up front so the app does not open on
+      // the dashboard with every request failing with 401.
       await SessionService.clearSession();
-      targetRoute = Routes.login;
+      targetRoute = loggedOutRoute;
     } else {
-      targetRoute = Routes.dashboard;
+      // Only treat the customer as signed in when we also know who they are;
+      // the id can be recovered from the JWT if the cached profile is missing.
+      final customerId = await SessionService.currentCustomerId();
+      if (customerId.isEmpty) {
+        await SessionService.clearSession();
+        targetRoute = loggedOutRoute;
+      } else {
+        targetRoute = Routes.dashboard;
+      }
     }
 
     // Never navigate before the splash animation has played to the end.

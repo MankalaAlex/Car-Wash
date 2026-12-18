@@ -94,6 +94,7 @@ import 'app/services/api_service.dart';
 import 'app/services/notification_language.dart';
 import 'app/services/notification_permission_service.dart';
 import 'app/services/notification_service.dart';
+import 'app/services/session_service.dart';
 import 'app/services/socket_service.dart';
 import 'app/services/support_chat_presence.dart';
 import 'app/theme/app_theme.dart';
@@ -134,6 +135,10 @@ void main() async {
   ]);
 
   await SharedPrefsHelper.init();
+
+  // iOS keeps Keychain items after an uninstall; clear a stale token on a
+  // truly fresh install so the app never opens as "logged in" with no profile.
+  await SessionService.clearStaleKeychainOnFirstRun();
 
   // System UI Overlay Style for both Android and iOS
   SystemChrome.setSystemUIOverlayStyle(
@@ -240,8 +245,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   void openSupportChatFromData(Map<String, dynamic> data) {
     if (data['type']?.toString() != 'SUPPORT_REPLY') return;
 
-    final conversationId =
-        data['conversation_id']?.toString() ??
+    final conversationId = data['conversation_id']?.toString() ??
         data['conversationId']?.toString() ??
         '';
     final bookingId = data['booking_id']?.toString() ?? '';
@@ -279,15 +283,25 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   /// Never throws — push setup must not break the app.
   Future<void> _sendFcmTokenToBackend(String token) async {
     try {
-      await ApiService.put("customers/fcm-token", {
-        "fcmToken": token,
-        // Lets the backend tell an iPhone token from an Android one, so a
-        // device that never registered is visible instead of silent.
-        "platform": Platform.operatingSystem,
-        // The backend renders the notification text, so it must know which
-        // language this app is in (self-healing resync on every launch).
-        "language": await currentNotificationLanguage(),
-      }, requireAuthToken: true);
+      // Skipped until a customer is signed in: an authenticated request without
+      // a token answers 401 and must not be treated as an expired session.
+      if (await SessionService.getAccessToken() == null) {
+        debugPrint("FCM token not sent: no signed-in customer");
+        return;
+      }
+
+      await ApiService.put(
+          "customers/fcm-token",
+          {
+            "fcmToken": token,
+            // Lets the backend tell an iPhone token from an Android one, so a
+            // device that never registered is visible instead of silent.
+            "platform": Platform.operatingSystem,
+            // The backend renders the notification text, so it must know which
+            // language this app is in (self-healing resync on every launch).
+            "language": await currentNotificationLanguage(),
+          },
+          requireAuthToken: true);
       debugPrint("FCM token refreshed and sent to backend");
     } catch (e) {
       debugPrint("Could not send the refreshed FCM token: $e");
@@ -354,8 +368,7 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
 
       // The customer is already reading this exact conversation: no banner.
       final supportConversationId = message.data['conversation_id']?.toString();
-      final isChatOnScreen =
-          Get.currentRoute == Routes.supportChat &&
+      final isChatOnScreen = Get.currentRoute == Routes.supportChat &&
           SupportChatPresence.isViewing(supportConversationId);
 
       if (isChatOnScreen) {
@@ -381,8 +394,8 @@ class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
       openSupportChatFromData(message.data);
     });
 
-    RemoteMessage? initialMessage = await FirebaseMessaging.instance
-        .getInitialMessage();
+    RemoteMessage? initialMessage =
+        await FirebaseMessaging.instance.getInitialMessage();
 
     if (initialMessage != null) {
       debugPrint('App opened from terminated notification');

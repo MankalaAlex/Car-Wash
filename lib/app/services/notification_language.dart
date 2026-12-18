@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../helpers/shared_preferences.dart';
 import 'api_service.dart';
+import 'session_service.dart';
 
 /// Keeps the BACKEND in sync with the language the customer app is using.
 ///
@@ -55,11 +56,17 @@ Future<String> currentNotificationLanguage() async {
 /// next FCM-token call re-sends it).
 Future<void> syncNotificationLanguage() async {
   try {
+    // Guests have no server-side profile to update.
+    if (await SessionService.getAccessToken() == null) return;
+
     final language = await currentNotificationLanguage();
 
-    await ApiService.put('customers/language', {
-      'language': language,
-    }, requireAuthToken: true);
+    await ApiService.put(
+        'customers/language',
+        {
+          'language': language,
+        },
+        requireAuthToken: true);
 
     debugPrint('[i18n] notification language synced: $language');
   } catch (e) {

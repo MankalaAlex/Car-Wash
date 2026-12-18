@@ -25,8 +25,21 @@ class SessionService {
   /// the login screen more than once.
   static bool _handlingExpiredSession = false;
 
+  /// Routes where a 401 must never trigger "session expired" (the customer is
+  /// not logged in yet or is in the middle of logging in).
+  static const Set<String> _publicRoutes = {
+    Routes.splash,
+    Routes.langeSelection,
+    Routes.login,
+    Routes.otpPage,
+  };
+
   /// Local cache prefix of the saved addresses (see `BookSlotController`).
   static const String _savedLocationsPrefix = "savedLocations_";
+
+  /// SharedPreferences flag remembering that the one-time post-install
+  /// Keychain cleanup already ran.
+  static const String _installCleanupKey = "session_store_initialized";
 
   /// True when [token] carries an `exp` claim that is already in the past.
   ///
@@ -46,8 +59,8 @@ class SessionService {
       final parts = token.split('.');
       if (parts.length != 3) return null;
 
-      final payload =
-          jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+      final payload = jsonDecode(
+          utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
       final exp = payload is Map ? payload['exp'] : null;
       if (exp is! num) return null;
 
@@ -55,6 +68,80 @@ class SessionService {
     } catch (_) {
       return null;
     }
+  }
+
+  /// The stored access token, or null when nobody is signed in.
+  static Future<String?> getAccessToken() async {
+    try {
+      final token = await FlutterSecureStore().getSingleValue(
+        SharedPrefsHelper.accessToken,
+      );
+      if (token == null || token.trim().isEmpty) return null;
+      return token;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Reads the customer UUID (`id` claim) out of a JWT.
+  static String? customerIdFromToken(String? token) {
+    if (token == null || token.isEmpty) return null;
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return null;
+
+      final payload = jsonDecode(
+          utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+      if (payload is! Map) return null;
+
+      for (final key in const ['id', 'customer_id', 'sub']) {
+        final value = payload[key];
+        if (value is String && value.trim().isNotEmpty) return value.trim();
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The UUID of the signed-in customer.
+  ///
+  /// The JWT is the source of truth: if the cached profile is missing (or
+  /// belongs to another account), the id is recovered from the token so the
+  /// dashboard can never end up "logged in" without calling any API.
+  static Future<String> currentCustomerId() async {
+    final tokenId = customerIdFromToken(await getAccessToken());
+    final stored = await SharedPrefsHelper.getString("customerUuid");
+
+    if (tokenId != null && tokenId.isNotEmpty) {
+      if (stored != tokenId) {
+        await SharedPrefsHelper.setString("customerUuid", tokenId);
+      }
+      return tokenId;
+    }
+
+    return stored;
+  }
+
+  /// Drops a token left in the iOS Keychain by a previous installation.
+  ///
+  /// iOS keeps Keychain items after the app is deleted while SharedPreferences
+  /// is wiped. Without this, a fresh install saw a valid-looking token and
+  /// opened the dashboard with no cached profile — so no API was called at all.
+  /// Existing installs (that already have a language or profile stored) are
+  /// left untouched.
+  static Future<void> clearStaleKeychainOnFirstRun() async {
+    if (await SharedPrefsHelper.getBool(_installCleanupKey)) return;
+
+    final language = await SharedPrefsHelper.getString(
+      SharedPrefsHelper.languageCode,
+    );
+    final uuid = await SharedPrefsHelper.getString("customerUuid");
+    if (language.isEmpty && uuid.isEmpty) {
+      await FlutterSecureStore().deleteAllData();
+    }
+
+    await SharedPrefsHelper.setBool(_installCleanupKey, true);
   }
 
   /// Removes the token and the cached profile, nothing else.
@@ -85,9 +172,14 @@ class SessionService {
   /// (expired, or the account was deleted), so the app must ask for a new OTP
   /// instead of leaving the customer on a screen where every call fails.
   static Future<void> handleExpiredSession() async {
-    // Already asking for a new OTP: a late background call must not redirect
-    // (and toast) again.
-    if (_handlingExpiredSession || Get.currentRoute == Routes.login) return;
+    // Already handling it, or the customer is not logged in / still in the
+    // login flow: a background 401 (e.g. the startup FCM token sync before
+    // login) must never show "session expired" to a guest.
+    if (_handlingExpiredSession || _publicRoutes.contains(Get.currentRoute)) {
+      return;
+    }
+    if (await getAccessToken() == null) return;
+
     _handlingExpiredSession = true;
 
     try {
